@@ -1,1 +1,752 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time-Tracker — Work Hours</title>
+<meta name="theme-color" content="#0f1017">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f1017'/%3E%3Ccircle cx='50' cy='54' r='30' fill='none' stroke='%237c5cff' stroke-width='6'/%3E%3Cpath d='M50 54 L50 34 M50 54 L64 62' stroke='%23e8e9f2' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0f1017; --card:#181926; --card2:#1f2030; --line:#2a2b3d;
+    --txt:#e8e9f2; --dim:#9a9cb4; --accent:#7c5cff; --accent2:#9d85ff;
+    --good:#3ddc97; --bad:#ff5d7b; --warn:#ffb454;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;font-size:16px;}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom));}
+  .mono{font-family:"Martian Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;}
+
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;
+    padding:14px 16px;background:rgba(15,16,23,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);}
+  header h1{font-size:18px;margin:0;flex:1;letter-spacing:.3px;}
+  .pill{font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;
+    border:1px solid var(--line);color:var(--dim);white-space:nowrap;}
+  .pill.has{color:var(--good);border-color:var(--good);}
+  .fsbtn{background:none;border:1px solid var(--line);border-radius:10px;
+    width:38px;height:34px;font-size:16px;color:var(--dim);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;padding:0;}
+  .fsbtn:active{color:var(--accent2);}
+
+  main{max-width:720px;margin:0 auto;padding:16px;}
+  section{display:none;}
+  section.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px;margin-bottom:14px;}
+  .card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;
+    letter-spacing:1.2px;color:var(--dim);}
+  .row{display:flex;justify-content:space-between;align-items:center;
+    padding:7px 0;font-size:15px;}
+  .row .lab{color:var(--dim);}
+  .divider{border-top:1px solid var(--line);margin:10px 0;}
+
+  /* Entry form */
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
+  .nav button{padding:8px 16px;background:var(--card2);}
+  #datePickWrap{text-align:center;margin-bottom:12px;}
+  #datePick{display:inline-block;width:auto;text-align:center;font-weight:700;
+    font-size:15px;padding:8px 14px;color:var(--accent2);cursor:pointer;
+    background:none;border:none;border-bottom:2px dotted var(--line);border-radius:0;}
+  #datePick::-webkit-calendar-picker-indicator{filter:invert(0.75);}
+  label.fld{display:block;margin-bottom:14px;}
+  label.fld span{display:block;font-size:13px;color:var(--dim);margin-bottom:6px;}
+  input[type=time],input[type=date],input[type=number],input[type=text],
+  input[type=password]{
+    width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:11px 12px;font-size:16px;}
+  input:focus{outline:2px solid var(--accent);border-color:transparent;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  button{border:none;border-radius:14px;padding:14px 10px;font-size:15px;font-weight:600;
+    cursor:pointer;background:var(--card2);color:var(--txt);transition:opacity .15s;}
+  button.danger{background:#3a1b27;color:var(--bad);}
+  button.small{padding:8px 14px;font-size:13px;border-radius:10px;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);
+    margin-bottom:14px;cursor:pointer;}
+  .chk input{width:18px;height:18px;accent-color:var(--accent);}
+
+  .result{text-align:center;padding:14px 0 6px;
+    border-top:1px solid var(--line);margin-top:4px;}
+  .result .clock{font-size:52px;font-weight:700;letter-spacing:2px;line-height:1.1;}
+  .result .sub{color:var(--dim);font-size:13.5px;margin-top:6px;}
+  .pos{color:var(--good);} .neg{color:var(--bad);}
+
+  /* Charts */
+  .bars{display:flex;gap:6px;height:150px;align-items:flex-end;margin:12px 0 4px;}
+  .barwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+    align-items:center;height:100%;gap:6px;}
+  .bar{width:100%;border-radius:6px 6px 3px 3px;background:var(--accent);min-height:2px;}
+  .bar-label{font-size:11px;color:var(--dim);}
+  .bar-val{font-size:10px;color:var(--dim);}
+  .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px;}
+  .tot{background:var(--card2);border-radius:12px;padding:10px;text-align:center;}
+  .tot .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;}
+  .tot .v{font-size:18px;font-weight:700;margin-top:4px;}
+
+  /* History */
+  .hist-item{display:flex;align-items:center;gap:10px;padding:11px 0;
+    border-bottom:1px solid var(--line);}
+  .hist-item:last-child{border-bottom:none;}
+  .hist-date{flex:1;}
+  .hist-date .d1{font-weight:600;font-size:15px;}
+  .hist-date .d2{color:var(--dim);font-size:12.5px;margin-top:2px;}
+  .hist-total{font-weight:700;font-size:15px;min-width:74px;text-align:right;}
+  .hist-actions{display:flex;flex-direction:column;gap:6px;}
+  .empty{text-align:center;color:var(--dim);padding:28px 10px;font-size:14px;}
+  .saved-note{color:var(--good);font-size:12px;text-align:right;min-height:16px;}
+  #ghStatus{font-size:13px;min-height:18px;margin-top:8px;}
+
+  input[type=file]{color:var(--dim);width:100%;}
+
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;
+    background:rgba(24,25,38,.97);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);}
+  nav.tabs button{flex:1;background:none;border-radius:0;padding:10px 4px 12px;
+    font-size:11px;font-weight:600;color:var(--dim);display:flex;
+    flex-direction:column;gap:3px;align-items:center;}
+  nav.tabs button .ico{font-size:19px;line-height:1;}
+  nav.tabs button.on{color:var(--accent2);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⏱ Time-Tracker</h1>
+  <span class="pill" id="statusPill">—</span>
+  <button id="fsBtn" class="fsbtn" onclick="toggleFs()" title="Toggle fullscreen">⛶</button>
+</header>
+
+<main>
+
+  <!-- ============ ENTRY ============ -->
+  <section id="tab-entry" class="active">
+    <div class="card">
+      <div class="nav">
+        <button onclick="shiftDay(-1)">‹ Prev</button>
+        <div id="datePickWrap">
+          <input type="date" id="datePick" onchange="pickDay(this.value)">
+        </div>
+        <button onclick="shiftDay(1)">Next ›</button>
+      </div>
+      <div id="datePickSub" style="text-align:center;font-size:13px;color:var(--dim);margin-bottom:12px;"></div>
+      <div class="grid2">
+        <label class="fld"><span>Start of work (24h)</span>
+          <input type="time" id="fStart" step="60" onchange="autoSave()"></label>
+        <label class="fld"><span>End of work (24h)</span>
+          <input type="time" id="fEnd" step="60" onchange="autoSave()"></label>
+      </div>
+      <div class="grid2">
+        <label class="fld"><span>Break begin (24h)</span>
+          <input type="time" id="fBrkStart" step="60" onchange="autoSave()"></label>
+        <label class="fld"><span>Break end (24h)</span>
+          <input type="time" id="fBrkEnd" step="60" onchange="autoSave()"></label>
+      </div>
+      <label class="fld"><span>Note (optional)</span>
+        <input type="text" id="fNote" placeholder="" oninput="autoSave(true)"></label>
+      <div class="result">
+        <div class="clock mono" id="calcTotal">—</div>
+        <div class="sub" id="calcSub">Fill in start and end time</div>
+      </div>
+      <div class="saved-note" id="savedNote"></div>
+    </div>
+    <div class="card" id="weekMini"></div>
+  </section>
+
+  <!-- ============ WEEK ============ -->
+  <section id="tab-week">
+    <div class="card">
+      <div class="nav">
+        <button onclick="shiftWeek(-1)">‹ Prev</button>
+        <div class="range" id="weekRange"></div>
+        <button onclick="shiftWeek(1)">Next ›</button>
+      </div>
+      <div class="bars" id="weekBars"></div>
+      <div class="totals" id="weekTotals"></div>
+    </div>
+    <div class="card" id="weekList"></div>
+  </section>
+
+  <!-- ============ MONTH ============ -->
+  <section id="tab-month">
+    <div class="card">
+      <div class="nav">
+        <button onclick="shiftMonth(-1)">‹ Prev</button>
+        <div class="range" id="monthRange"></div>
+        <button onclick="shiftMonth(1)">Next ›</button>
+      </div>
+      <div id="monthList"></div>
+      <div class="divider"></div>
+      <div class="totals" id="monthTotals"></div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="tab-history">
+    <div class="btn-row">
+      <button class="small" onclick="exportCSV()">⇩ Export CSV</button>
+      <button class="small" onclick="exportJSON()">⇩ Export JSON</button>
+    </div>
+    <div class="card" id="histList"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="tab-settings">
+    <div class="card">
+      <h2>Work rules</h2>
+      <label class="fld"><span>Daily target hours — optional comparison</span>
+        <input type="number" id="setTarget" min="0" max="24" step="0.25" onchange="saveTarget()">
+      </label>
+      <p style="color:var(--dim);font-size:13px;margin:0;">
+        Leave at 0 to just track hours with no target. If you set a target (e.g. 7.5),
+        a daily difference is shown against it on the Day, Week and Month tabs.
+      </p>
+    </div>
+    <div class="card">
+      <h2>GitHub backup — private repo</h2>
+      <p style="color:var(--dim);font-size:13px;margin-top:0;">
+        Stores your times as a JSON file in a private GitHub repo of your choice.
+        Create a fine-grained personal access token on github.com (Settings → Developer settings)
+        with access to only that one repository, permission <b>Contents: Read and write</b>.
+      </p>
+      <label class="fld"><span>Token (github_pat_…)</span>
+        <input type="password" id="ghToken" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <div class="grid2">
+        <label class="fld"><span>Username</span>
+          <input type="text" id="ghOwner" autocomplete="off" spellcheck="false" placeholder="your-github-username"></label>
+        <label class="fld"><span>Repository</span>
+          <input type="text" id="ghRepo" autocomplete="off" spellcheck="false" placeholder="Time-Tracker-Backup"></label>
+      </div>
+      <label class="fld"><span>File path in repo</span>
+        <input type="text" id="ghPath" autocomplete="off" spellcheck="false" placeholder="time-tracker-backup.json"></label>
+      <label class="chk"><input type="checkbox" id="ghAuto" onchange="toggleGhAuto()">
+        Push backup automatically after every change (a few seconds delay)</label>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button class="small" onclick="saveGhCfg()">💾 Save settings</button>
+        <button class="small" onclick="ghPushNow()">☁ Push backup now</button>
+        <button class="small" onclick="ghPull()">⇩ Restore from GitHub</button>
+      </div>
+      <div id="ghStatus"></div>
+    </div>
+    <div class="card">
+      <h2>Data on this device</h2>
+      <p style="color:var(--dim);font-size:13px;margin-top:0;">
+        Times are stored locally in this browser (localStorage) and, if configured above,
+        mirrored to your private GitHub repo. Nothing is sent anywhere else.
+      </p>
+      <label class="fld"><span>Restore from local JSON file</span>
+        <input type="file" id="importFile" accept=".json,application/json" onchange="importJSON(this)">
+      </label>
+      <button class="danger" onclick="clearAll()">🗑 Delete all data</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabs">
+  <button data-tab="entry" class="on" onclick="showTab('entry')"><span class="ico">📝</span>Day</button>
+  <button data-tab="week" onclick="showTab('week')"><span class="ico">📊</span>Week</button>
+  <button data-tab="month" onclick="showTab('month')"><span class="ico">📅</span>Month</button>
+  <button data-tab="history" onclick="showTab('history')"><span class="ico">🗂</span>History</button>
+  <button data-tab="settings" onclick="showTab('settings')"><span class="ico">⚙</span>Setup</button>
+</nav>
+
+<script>
+"use strict";
+/* ---------------- service worker registration (offline support) ---------------- */
+if ("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+
+/* ---------------- storage ---------------- */
+const KEY = "timetrack-v2";
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e){ db = null; }
+if (!db || !db.days) db = { settings:{ dailyTarget: 0 }, days:{} };
+if (!db.settings) db.settings = { dailyTarget: 0 };
+
+/* One-time migration: earlier versions shipped with a default target of 8
+   that got saved into settings. If the target was never chosen explicitly,
+   reset it to 0 (no target). Any times already entered are kept. */
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+if (db.settings.targetSet !== true){
+  db.settings.dailyTarget = 0;
+  db.settings.targetSet = true;
+  save();
+}
+
+/* migrate from timer-based v1 if present (first break only) */
+(function(){
+  let old=null;
+  try{ old=JSON.parse(localStorage.getItem("timetrack-v1")); }catch(e){}
+  if(old && old.days && Object.keys(db.days).length===0){
+    Object.keys(old.days).forEach(k=>{
+      const e=old.days[k]; if(!e||!e.start) return;
+      const b=(e.breaks||[])[0]||{};
+      db.days[k]={ start:e.start, end:e.end||"", brkStart:b.s||"", brkEnd:b.e||"", note:e.note||"" };
+    });
+    save();
+  }
+})();
+function hasTarget(){ return db.settings.dailyTarget > 0; }
+function diffSpan(diff){ /* signed difference html */
+  return "<span class='"+(diff>=0?"pos":"neg")+"'>"+(diff>=0?"+":"−")+fmtDur(Math.abs(diff))+"</span>";
+}
+
+/* ---------------- date/time helpers ---------------- */
+const p2 = n => String(n).padStart(2,"0");
+const dateKey = d => d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const nowKey = () => dateKey(new Date());
+const hm2min = hm => { if(!hm) return null; const [h,m]=hm.split(":").map(Number); return h*60+m; };
+function fmtDur(min){ min=Math.max(0, Math.round(min));
+  return Math.floor(min/60)+"h "+p2(min%60)+"m"; }
+function monday(d){ const x=new Date(d); x.setHours(0,0,0,0);
+  const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); return x; }
+const WD=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MO=["January","February","March","April","May","June","July",
+          "August","September","October","November","December"];
+function niceDate(key){
+  const [y,m,d]=key.split("-").map(Number);
+  const dt=new Date(y,m-1,d);
+  return WD[(dt.getDay()+6)%7]+" "+d+" "+MO[m-1].slice(0,3)+" "+y;
+}
+function dayFromKey(k){ const [y,m,d]=k.split("-").map(Number);
+  return new Date(y,m-1,d); }
+
+/* ---------------- day math ---------------- */
+/* worked = end - start - break; supports end past midnight (overnight) */
+function breakMin(e){
+  const bs=hm2min(e.brkStart), be=hm2min(e.brkEnd);
+  if(bs===null) return 0;
+  let end=be; if(end===null) end=bs;
+  if(end<bs) end+=1440;            /* break crossing midnight */
+  return Math.max(0,end-bs);
+}
+function workedMin(e){
+  if(!e || !e.start || !e.end) return 0;
+  const s=hm2min(e.start), en=hm2min(e.end);
+  let end=en; if(end<s) end+=1440;  /* shift past midnight */
+  return Math.max(0, end-s-breakMin(e));
+}
+
+/* ---------------- fullscreen ---------------- */
+function toggleFs(){
+  const doc = document.documentElement;
+  if(!document.fullscreenElement && !document.webkitFullscreenElement){
+    (doc.requestFullscreen || doc.webkitRequestFullscreen || function(){})
+      .call(doc).catch(function(){});
+  }else{
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){})
+      .call(document).catch(function(){});
+  }
+}
+function fsIcon(){
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.getElementById("fsBtn").textContent = on ? "🖪" : "⛶";
+}
+document.addEventListener("fullscreenchange", fsIcon);
+document.addEventListener("webkitfullscreenchange", fsIcon);
+
+/* ---------------- tabs ---------------- */
+function showTab(name){
+  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+  document.querySelectorAll("nav.tabs button").forEach(b=>
+    b.classList.toggle("on", b.dataset.tab===name));
+  renderAll();
+}
+
+/* ---------------- entry tab ---------------- */
+let curKey = nowKey();
+function shiftDay(d){
+  const dt=dayFromKey(curKey);
+  const nd=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+d);
+  curKey=dateKey(nd); loadDay(); renderAll();
+}
+function pickDay(v){
+  if(!v) return;
+  curKey=v; loadDay(); renderAll();
+}
+function loadDay(){
+  document.getElementById("datePick").value=curKey;
+  const e=db.days[curKey];
+  const sub=document.getElementById("datePickSub");
+  if(e && e.start) sub.textContent=niceDate(curKey)+" · day has an entry ✓";
+  else if(curKey===nowKey()) sub.textContent="Today — no entry yet";
+  else sub.textContent=niceDate(curKey)+" · empty";
+  document.getElementById("fStart").value = e?e.start:"";
+  document.getElementById("fEnd").value   = e?(e.end||""):"";
+  document.getElementById("fBrkStart").value = e?(e.brkStart||""):"";
+  document.getElementById("fBrkEnd").value   = e?(e.brkEnd||""):"";
+  document.getElementById("fNote").value = e?(e.note||""):"";
+  document.getElementById("savedNote").textContent="";
+}
+let saveTimer=null;
+function autoSave(fromNote){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const start=document.getElementById("fStart").value;
+    const end=document.getElementById("fEnd").value;
+    const brkStart=document.getElementById("fBrkStart").value;
+    const brkEnd=document.getElementById("fBrkEnd").value;
+    const note=document.getElementById("fNote").value.trim();
+    if(start){                       /* start filled -> store the day */
+      db.days[curKey]={ start, end:end||"", brkStart:brkStart||"",
+                        brkEnd:brkEnd||"", note };
+    } else if(db.days[curKey]){
+      /* start emptied -> drop the day */
+      delete db.days[curKey];
+    }
+    save();
+    document.getElementById("savedNote").textContent = start ? "Saved ✓" : "";
+    if(!fromNote) renderAll(); else { renderEntry(); loadDay(); }
+    scheduleGhAuto();
+  }, fromNote?600:0);
+}
+function renderEntry(){
+  const s=document.getElementById("fStart").value;
+  const e=document.getElementById("fEnd").value;
+  const bs=document.getElementById("fBrkStart").value;
+  const be=document.getElementById("fBrkEnd").value;
+  const rec = s? { start:s, end:e, brkStart:bs, brkEnd:be } : null;
+  const w = rec? workedMin(rec):0;
+  const b = rec? breakMin(rec):0;
+  document.getElementById("calcTotal").textContent = s&&e ? fmtDur(w) : "—";
+  const sub=document.getElementById("calcSub");
+  if(!s||!e) sub.textContent="Fill in start and end time";
+  else{
+    let t="Worked "+fmtDur(w);
+    if(b>0) t+=" · break "+fmtDur(b);
+    if(hasTarget()){
+      const diff=w-db.settings.dailyTarget*60;
+      t+=" · vs "+db.settings.dailyTarget+"h: "+diffSpan(diff);
+    }
+    sub.innerHTML=t+(hm2min(e)<hm2min(s)?" · (overnight shift)":"");
+  }
+  /* header pill: hours of the viewed day */
+  const pill=document.getElementById("statusPill");
+  const full=db.days[curKey];
+  pill.className="pill"+(full&&workedMin(full)>0?" has":"");
+  pill.textContent = full && workedMin(full)>0 ? fmtDur(workedMin(full)) : "—";
+  renderWeekMini();
+}
+
+function renderWeekMini(){
+  const el=document.getElementById("weekMini");
+  const mon=monday(dayFromKey(curKey));
+  let tot=0, days=0;
+  for(let i=0;i<7;i++){
+    const k=dateKey(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i));
+    const e=db.days[k];
+    if(e && e.start){ tot+=workedMin(e); days++; }
+  }
+  el.innerHTML="<h2>Week of "+p2(mon.getDate())+" "+MO[mon.getMonth()].slice(0,3)+"</h2>"+
+    row("Days entered", days)+
+    row("Total", fmtDur(tot))+
+    row("Average per day", days?fmtDur(tot/days):"—")+
+    '<div style="margin-top:10px"><button class="small" onclick="showTab(\'week\')">Open week view →</button></div>';
+}
+function row(l,v){ return '<div class="row"><span class="lab">'+l+'</span><span class="mono">'+v+'</span></div>'; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------------- week tab ---------------- */
+let weekOff=0;
+function shiftWeek(d){ weekOff+=d; renderAll(); }
+function renderWeek(){
+  const base=monday(new Date());
+  const mon=new Date(base.getFullYear(),base.getMonth(),base.getDate()+weekOff*7);
+  const sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+  document.getElementById("weekRange").textContent =
+    p2(mon.getDate())+" "+MO[mon.getMonth()].slice(0,3)+" – "+p2(sun.getDate())+" "+MO[sun.getMonth()].slice(0,3);
+
+  let tot=0, days=0, list="", maxVal=60;
+  const vals=[];
+  for(let i=0;i<7;i++){
+    const k=dateKey(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i));
+    const e=db.days[k];
+    const w=e?workedMin(e):0;
+    vals.push({k,e,w});
+    if(w>maxVal) maxVal=w;
+    tot+=w; if(e&&e.start) days++;
+  }
+  let bars="";
+  vals.forEach((v,i)=>{
+    const h=Math.round((v.w/maxVal)*130);
+    const cls=(v.k===curKey?" today-bar":"");
+    bars+='<div class="barwrap"><span class="bar-val">'+(v.w?fmtDur(v.w).replace(" ",""):"")+'</span>'+
+      '<div class="bar'+cls+'" style="height:'+h+'px"></div>'+
+      '<span class="bar-label">'+WD[i]+'</span></div>';
+  });
+  document.getElementById("weekBars").innerHTML=bars;
+
+  let totalsHtml=tot3("Worked", fmtDur(tot), "")+
+    tot3("Average/day", days?fmtDur(tot/days):"—", "");
+  if(hasTarget()){
+    const diff=tot-days*db.settings.dailyTarget*60;
+    totalsHtml+=tot3("Balance", (diff>=0?"+":"−")+fmtDur(Math.abs(diff)), diff>=0?"pos":"neg");
+  }
+  document.getElementById("weekTotals").innerHTML=totalsHtml;
+
+  list="<h2>Days</h2>";
+  const any=vals.some(v=>v.e&&v.e.start);
+  if(!any) list+='<div class="empty">No entries this week.</div>';
+  [...vals].reverse().forEach(v=>{ if(v.e&&v.e.start) list+=histRow(v.k, v.e, v.w); });
+  document.getElementById("weekList").innerHTML=list;
+}
+function tot3(k,v,cls){
+  return '<div class="tot"><div class="k">'+k+'</div><div class="v '+cls+'">'+v+'</div></div>';
+}
+
+/* ---------------- month tab ---------------- */
+let monthOff=0;
+function shiftMonth(d){ monthOff+=d; renderAll(); }
+function renderMonth(){
+  const t=new Date();
+  const y=t.getFullYear()+Math.floor((t.getMonth()+monthOff)/12);
+  const m=((t.getMonth()+monthOff)%12+12)%12;
+  document.getElementById("monthRange").textContent = MO[m]+" "+y;
+
+  const dim=new Date(y,m+1,0).getDate();
+  let list="<h2>Days</h2>", tot=0, days=0;
+  for(let d=1; d<=dim; d++){
+    const k=y+"-"+p2(m+1)+"-"+p2(d);
+    const e=db.days[k];
+    if(e&&e.start){ const w=workedMin(e); tot+=w; days++; list+=histRow(k,e,w); }
+  }
+  if(days===0) list+='<div class="empty">No entries this month.</div>';
+  document.getElementById("monthList").innerHTML=list;
+
+  let totalsHtml=tot3("Worked", fmtDur(tot),"")+
+    tot3("Average/day", days?fmtDur(tot/days):"—","");
+  if(hasTarget()){
+    const diff=tot-days*db.settings.dailyTarget*60;
+    totalsHtml+=tot3("Balance",(diff>=0?"+":"−")+fmtDur(Math.abs(diff)), diff>=0?"pos":"neg");
+  }
+  document.getElementById("monthTotals").innerHTML=totalsHtml;
+}
+
+/* ---------------- shared row for lists ---------------- */
+function histRow(k, e, w){
+  const brk=breakMin(e);
+  const overnight = e.end && hm2min(e.end)<hm2min(e.start);
+  let extra="";
+  if(hasTarget()){
+    const diff=w-db.settings.dailyTarget*60;
+    extra='<br><span style="font-size:11px;" class="'+(diff>=0?"pos":"neg")+'">'+
+      (diff>=0?"+":"−")+fmtDur(Math.abs(diff))+'</span>';
+  }
+  return '<div class="hist-item">'+
+    '<div class="hist-date"><div class="d1">'+niceDate(k)+'</div>'+
+    '<div class="d2">'+e.start+' – '+(e.end||"—")+(overnight?" (+1d)":"")+
+      (brk>0?' · break '+fmtDur(brk):"")+(e.note?' · '+esc(e.note):"")+'</div></div>'+
+    '<div class="hist-total">'+fmtDur(w)+extra+'</div>'+
+    '<div class="hist-actions"><button class="small" onclick="gotoDay(\''+k+'\')">✎</button>'+
+    '<button class="small danger" onclick="delDay(\''+k+'\')">✕</button></div></div>';
+}
+function gotoDay(k){ curKey=k; loadDay(); showTab("entry"); }
+function delDay(k){
+  if(!confirm("Delete entry for "+niceDate(k)+"?")) return;
+  delete db.days[k]; save(); if(curKey===k) loadDay(); renderAll();
+  scheduleGhAuto();
+}
+
+/* ---------------- history tab ---------------- */
+function renderHistory(){
+  const keys=Object.keys(db.days).filter(k=>db.days[k]&&db.days[k].start).sort().reverse();
+  let html="<h2>All days ("+keys.length+")</h2>";
+  if(!keys.length) html+='<div class="empty">Nothing yet — enter times on the Day tab.</div>';
+  keys.forEach(k=>{ const e=db.days[k]; html+=histRow(k,e,workedMin(e)); });
+  document.getElementById("histList").innerHTML=html;
+}
+
+/* ---------------- settings / data ---------------- */
+function renderSettings(){
+  document.getElementById("setTarget").value=db.settings.dailyTarget;
+  const c=db.settings.github||{};
+  document.getElementById("ghToken").value=c.token||"";
+  document.getElementById("ghOwner").value=c.owner||"";
+  document.getElementById("ghRepo").value=c.repo||"";
+  document.getElementById("ghPath").value=c.path||"time-tracker-backup.json";
+  document.getElementById("ghAuto").checked=!!c.auto;
+}
+function saveTarget(){
+  const v=parseFloat(document.getElementById("setTarget").value);
+  if(!isNaN(v)&&v>=0&&v<=24) db.settings.dailyTarget=v;
+  db.settings.targetSet=true;    /* explicit choice: never auto-reset again */
+  save(); renderAll();
+}
+
+/* ---------------- GitHub backup ---------------- */
+function ghCfg(){ return db.settings.github||{}; }
+function ghConfigured(){
+  const c=ghCfg();
+  return !!(c.token && c.owner && c.repo);
+}
+function ghContentUrl(){
+  const c=ghCfg();
+  return "https://api.github.com/repos/"+c.owner+"/"+c.repo+
+         "/contents/"+encodeURIComponent(c.path||"time-tracker-backup.json");
+}
+function ghHeaders(){
+  return { "Authorization":"Bearer "+ghCfg().token,
+           "Accept":"application/vnd.github+json",
+           "X-GitHub-Api-Version":"2022-11-28" };
+}
+function ghStatus(msg, ok){
+  const el=document.getElementById("ghStatus");
+  el.innerHTML = msg ? '<span class="'+(ok?"pos":"neg")+'">'+esc(msg)+'</span>' : "";
+}
+function b64(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin="";
+  bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin);
+}
+function unb64(b64str){
+  const bin=atob(b64str.replace(/\s/g,""));
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+async function ghSha(){
+  /* current file blob sha; null if file does not exist yet */
+  const r=await fetch(ghContentUrl(), { headers:ghHeaders() });
+  if(r.status===200){ const j=await r.json(); return j.sha; }
+  if(r.status===404) return null;
+  if(r.status===401) throw new Error("Token invalid or expired (401)");
+  if(r.status===403) throw new Error("No access (403) — check token permissions for this repo");
+  throw new Error("GitHub GET failed ("+r.status+")");
+}
+async function ghPushNow(){
+  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
+  ghStatus("Uploading…", true);
+  try{
+    const payload = { days: db.days, exportedAt: new Date().toISOString() };
+    const sha = await ghSha();
+    const r = await fetch(ghContentUrl(), {
+      method:"PUT", headers:ghHeaders(),
+      body: JSON.stringify({
+        message: "Time-Tracker backup "+payload.exportedAt,
+        content: b64(JSON.stringify(payload, null, 2)),
+        sha: sha || undefined
+      })
+    });
+    if(!r.ok){
+      if(r.status===401) throw new Error("Token invalid or expired (401)");
+      if(r.status===403) throw new Error("No write access (403) — give the token Contents: Read and write");
+      if(r.status===409||r.status===422) throw new Error("Conflict ("+r.status+") — try again");
+      throw new Error("GitHub PUT failed ("+r.status+")");
+    }
+    ghStatus("Backup pushed to GitHub ✓", true);
+  }catch(err){
+    ghStatus(err.message, false);
+  }
+}
+async function ghPull(){
+  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
+  if(!confirm("Load the backup from GitHub? This REPLACES all times on this device.")) return;
+  ghStatus("Downloading…", true);
+  try{
+    const r = await fetch(ghContentUrl(), { headers:ghHeaders() });
+    if(r.status===404) throw new Error("No backup file found in the repo yet");
+    if(!r.ok) throw new Error("GitHub GET failed ("+r.status+")");
+    const j = await r.json();
+    const data = JSON.parse(unb64(j.content));
+    if(!data.days || typeof data.days!=="object") throw new Error("Unexpected file contents");
+    db.days = data.days;
+    save();
+    curKey=nowKey(); loadDay(); renderAll();
+    ghStatus("Restored from GitHub ✓", true);
+  }catch(err){
+    ghStatus(err.message, false);
+  }
+}
+let ghAutoTimer=null;
+function scheduleGhAuto(){
+  const c=ghCfg();
+  if(!c.auto || !ghConfigured()) return;
+  clearTimeout(ghAutoTimer);
+  ghAutoTimer=setTimeout(()=>{
+    ghPushNow();   /* status line shows in Setup tab */
+  }, 8000);
+}
+function saveGhCfg(){
+  db.settings.github={
+    token:  document.getElementById("ghToken").value.trim(),
+    owner:  document.getElementById("ghOwner").value.trim(),
+    repo:   document.getElementById("ghRepo").value.trim(),
+    path:   document.getElementById("ghPath").value.trim() || "time-tracker-backup.json",
+    auto:   document.getElementById("ghAuto").checked
+  };
+  save();
+  ghStatus("Settings saved ✓", true);
+}
+function toggleGhAuto(){ /* reflect the checkbox immediately */
+  if(!db.settings.github) db.settings.github={};
+  db.settings.github.auto = document.getElementById("ghAuto").checked;
+  save();
+}
+
+/* ---------------- local file import/export ---------------- */
+function dl(name, text, mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportCSV(){
+  const keys=Object.keys(db.days).filter(k=>db.days[k]&&db.days[k].start).sort();
+  if(!keys.length){ alert("No entries to export."); return; }
+  let csv="date,start,end,break_start,break_end,break_minutes,total_minutes,total,note\n";
+  keys.forEach(k=>{
+    const e=db.days[k], w=workedMin(e);
+    csv+=[k,e.start,e.end||"",e.brkStart||"",e.brkEnd||"",Math.round(breakMin(e)),
+      Math.round(w),fmtDur(w),'"'+(e.note||"").replace(/"/g,'""')+'"'].join(",")+"\n";
+  });
+  dl("timetrack-"+dateKey(new Date())+".csv", csv, "text/csv");
+}
+function exportJSON(){
+  dl("timetrack-backup-"+dateKey(new Date())+".json",
+     JSON.stringify(db,null,2), "application/json");
+}
+function importJSON(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      const days = data.days || data;
+      if(typeof days!=="object") throw new Error("no days found");
+      if(!confirm("Replace all current data with the backup?")) return;
+      db.days = days;
+      save(); curKey=nowKey(); loadDay(); renderAll(); alert("Backup restored.");
+      scheduleGhAuto();
+    }catch(err){ alert("Invalid backup file: "+err.message); }
+    inp.value="";
+  };
+  r.readAsText(f);
+}
+function clearAll(){
+  if(!confirm("Delete ALL tracked days? This cannot be undone.")) return;
+  if(!confirm("Really sure? Consider exporting a JSON backup first.")) return;
+  db={settings:db.settings, days:{}};
+  save(); curKey=nowKey(); loadDay(); renderAll();
+  scheduleGhAuto();
+}
+
+/* ---------------- render / events ---------------- */
+function renderAll(){
+  renderEntry(); renderWeek(); renderMonth(); renderHistory(); renderSettings();
+}
+
+document.getElementById("fStart").addEventListener("input", renderEntry);
+document.getElementById("fEnd").addEventListener("input", renderEntry);
+document.getElementById("fBrkStart").addEventListener("input", renderEntry);
+document.getElementById("fBrkEnd").addEventListener("input", renderEntry);
+
+loadDay();
+renderAll();
+</script>
+</body>
+</html>
