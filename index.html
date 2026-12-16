@@ -3,181 +3,300 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Time-Tracker — LCARS</title>
+<title>Time-Tracker — LCARS Classic</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23000'/%3E%3Ccircle cx='50' cy='54' r='30' fill='none' stroke='%23ff9c00' stroke-width='6'/%3E%3Cpath d='M50 54 L50 34 M50 54 L64 62' stroke='%23ffcc99' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#000000; --line:#33291c;
-    --txt:#ffeecd; --dim:#bfa27c;
-    --orange:#ff9c00; --peach:#ffcc99; --lilac:#cc99cc;
-    --blue:#99ccff; --red:#cc6666; --tan:#ffcc66;
-    --good:#99ccff; --bad:#cc6666;
-    --rail:#ff9c00;
-    --r-lg:24px; --r-md:18px; --r-sm:14px;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
-    font-family:"Antonio","Arial Narrow",Arial,sans-serif;font-size:16px;}
-  body{padding-bottom:calc(70px + env(safe-area-inset-bottom));}
-  .mono{font-family:"Antonio","Arial Narrow",Arial,sans-serif;letter-spacing:1px;}
+/* ================================================================
+   TIME-TRACKER 47 — built on the LCARS Classic Theme v26 principles
+   Structure adapted from the template by Jim Robertus www.thelcars.com
+   ================================================================ */
+:root{
+  font-size:1.05rem;
+  color-scheme: dark;
+  /* ===== THELCARS.COM CLASSIC PALETTE ===== */
+  --african-violet:#baa4e5;
+  --almond:#d29b7f;
+  --almond-creme:#fcc19f;
+  --barley:#edb378;
+  --bluey:#89f;
+  --brown:#895129;
+  --butterscotch:#ea9c72;
+  --dirty-mauve:#7a506d;
+  --dusty-mauve:#9d698a;
+  --lilac:#8a72a7;
+  --mars:#f20;
+  --orange:#eb943a;
+  --red:#cf4f4f;
+  --subdued-sienna:#c47d69;
+  --true-mauve:#c082a9;
 
-  header{position:sticky;top:0;z-index:10;padding:10px 14px 8px;
-    background:#000;backdrop-filter:blur(8px);}
-  .lcars-top{display:flex;gap:3px;height:14px;margin-bottom:8px;}
-  .lcars-top .seg{border-radius:999px;}
-  .lcars-top .seg1{flex:5;background:var(--orange);}
-  .lcars-top .seg2{flex:1;background:var(--lilac);}
-  .lcars-top .seg3{flex:2;background:var(--blue);}
-  .lcars-top .seg4{flex:1;background:var(--red);}
-  .lcars-top .seg5{flex:4;background:var(--tan);}
-  .head-row{display:flex;align-items:center;gap:10px;}
-  header h1{font-size:22px;margin:0;flex:1;letter-spacing:3px;
-    text-transform:uppercase;color:var(--orange);font-weight:700;}
-  .pill{font-size:13px;font-weight:700;padding:5px 14px;border-radius:999px;
-    border:1px solid var(--orange);color:var(--orange);white-space:nowrap;
-    text-transform:uppercase;letter-spacing:1px;min-width:44px;text-align:center;}
-  .pill.has{background:var(--blue);color:#000;border-color:var(--blue);}
-  .fsbtn{background:transparent;border:1px solid var(--lilac);border-radius:var(--r-sm);
-    width:38px;height:34px;font-size:15px;color:var(--lilac);cursor:pointer;
-    display:flex;align-items:center;justify-content:center;padding:0;}
-  .fsbtn:active{background:var(--lilac);color:#000;}
+  --font-color:var(--african-violet);
+  --h-color:var(--african-violet);
+  --link-color:var(--african-violet);
+  --lfw:128px;
+  --radius-bottom:80px 0 0 0;
+  --button-color:var(--african-violet);
+  --banner-color:var(--orange);
+  --dc-font-size:0.72rem;
+  --dc-row-height:calc(var(--dc-font-size) + 0.15rem);
+  --data-cascade-color:var(--orange);
+  --light-color:white;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+*{margin:0;padding:0;font:inherit;}
+html,body{background-color:#000;
+  font-family:'Antonio','Arial Narrow',sans-serif;
+  line-height:1.5;color:var(--font-color);}
+body{display:flex;padding:0.2rem;align-items:flex-start;}
 
-  main{max-width:720px;margin:0 auto;padding:14px;}
-  section{display:none;}
-  section.active{display:block;}
+/* ===== LEFT FRAME: fixed viewport height, independent of content ===== */
+.left-frame{
+  width:var(--lfw);flex:none;
+  display:flex;flex-direction:column;
+  background-color:#000;
+  position:sticky;top:0.2rem;
+  height:calc(100vh - 0.4rem);
+  height:calc(100svh - 0.4rem);
+}
 
-  .card{position:relative;background:#000;margin:0 0 18px 12px;
-    padding:16px 18px 18px 28px;
-    border:1px solid var(--line);border-left:none;
-    border-radius:0 var(--r-lg) var(--r-lg) 0;}
-  .card::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;
-    width:14px;background:var(--rail,var(--orange));border-radius:999px;}
-  .card h2{margin:0 0 14px;font-size:14px;text-transform:uppercase;
-    letter-spacing:2.5px;color:var(--rail,var(--orange));font-weight:600;}
-  .row{display:flex;justify-content:space-between;align-items:center;
-    padding:7px 0;font-size:16px;letter-spacing:.5px;}
-  .row .lab{color:var(--dim);text-transform:uppercase;font-size:13px;letter-spacing:1.5px;}
-  .divider{border-top:1px dashed var(--line);margin:10px 0;}
+/* ===== SIDEBAR NAV: evenly divides the FIXED frame height ===== */
+.side-nav{
+  flex:1;
+  display:flex;flex-direction:column;
+  gap:0.55rem;
+  width:var(--lfw);
+}
+.side-nav button{
+  background:none;outline:none;color:black;
+  flex:1;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;
+  width:100%;min-height:3.6rem;
+  padding:0.7rem 0.7rem 0.55rem 0.4rem;
+  border:none;
+  border-radius:30px;
+  text-align:right;line-height:1.175;text-transform:uppercase;
+  cursor:pointer;font-weight:bold;
+  transition:filter .1s;
+}
+.side-nav button .num{opacity:.75;font-size:.75em;margin-right:.35rem;
+  display:inline-block;}
+.side-nav button:hover{filter:brightness(115%);}
+.side-nav button:active{filter:brightness(85%);}
+.side-nav .c-bluey{background:var(--bluey);}
+.side-nav .c-butterscotch{background:var(--butterscotch);}
+.side-nav .c-orange{background:var(--orange);}
+.side-nav .c-red{background:var(--red);}
+.side-nav .c-true-mauve{background:var(--true-mauve);}
+.side-nav button.on{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55);}
 
-  .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
-  .nav button{padding:8px 18px;}
-  #datePickWrap{text-align:center;margin-bottom:10px;}
-  #datePick{display:inline-block;width:auto;text-align:center;font-weight:700;
-    font-size:17px;padding:8px 16px;color:var(--orange);cursor:pointer;
-    background:none;border:none;border-bottom:2px dotted var(--line);border-radius:0;
-    letter-spacing:1px;text-transform:uppercase;}
-  #datePick::-webkit-calendar-picker-indicator{filter:invert(.7) sepia(1) saturate(4) hue-rotate(-15deg);}
-  label.fld{display:block;margin-bottom:14px;}
-  label.fld span{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;
-    text-transform:uppercase;letter-spacing:2px;}
-  input[type=time],input[type=date],input[type=number],input[type=text],
-  input[type=password]{
-    width:100%;background:#000;border:none;border-bottom:2px solid #4d3d28;
-    color:var(--txt);border-radius:0 0 var(--r-sm) var(--r-sm);padding:10px 4px;font-size:17px;
-    font-family:inherit;letter-spacing:1px;}
-  input:focus{outline:none;border-bottom-color:var(--orange);}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-  button{border:1px solid var(--orange);border-radius:999px;padding:12px 14px;
-    font-size:14px;font-weight:600;cursor:pointer;background:transparent;
-    color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;
-    transition:background .12s,color .12s;font-family:inherit;}
-  button:active{background:var(--orange);color:#000;}
-  button.danger{border-color:var(--red);color:var(--red);}
-  button.danger:active{background:var(--red);color:#000;}
-  button.small{padding:8px 14px;font-size:12px;border-radius:999px;}
-  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
-  .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);
-    margin-bottom:14px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;}
-  .chk input{width:18px;height:18px;accent-color:var(--orange);}
+.bottom-cap{
+  height:36px;background-color:var(--bluey);
+  border-radius:var(--radius-bottom);
+}
 
-  .result{text-align:center;padding:16px 0 6px;
-    border-top:1px dashed var(--line);margin-top:4px;}
-  .result .clock{font-size:58px;font-weight:700;letter-spacing:4px;line-height:1;
-    color:var(--orange);}
-  .result .sub{color:var(--dim);font-size:14px;margin-top:8px;
-    text-transform:uppercase;letter-spacing:1.5px;}
-  .pos{color:var(--good);} .neg{color:var(--bad);}
+/* ===== RIGHT FRAME ===== */
+.right-col{flex:1;min-width:0;display:flex;flex-direction:column;}
+.banner{
+  padding-bottom:.5rem;text-align:right;text-transform:uppercase;
+  line-height:1.1;font-size:clamp(1.35rem,1rem+3.5vw,2.4rem);
+  color:var(--banner-color);font-weight:400;
+}
+.banner small{font-size:.55em;color:var(--subdued-sienna);letter-spacing:1px;}
 
-  .nav .range{font-weight:700;font-size:16px;text-align:center;flex:1;
-    text-transform:uppercase;letter-spacing:2px;color:var(--txt);}
-  .bars{display:flex;gap:6px;height:150px;align-items:flex-end;margin:12px 0 4px;}
-  .barwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
-    align-items:center;height:100%;gap:6px;}
-  .bar{width:100%;border-radius:10px 10px 6px 6px;background:var(--orange);min-height:2px;}
-  .bar.today-bar{outline:2px solid var(--lilac);outline-offset:2px;border-radius:10px 10px 6px 6px;}
-  .bar-label{font-size:12px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;}
-  .bar-val{font-size:10px;color:var(--dim);}
-  .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px;}
-  .tot{background:transparent;border:1px solid var(--line);border-radius:var(--r-md);
-    padding:10px;text-align:center;}
-  .tot .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;}
-  .tot .v{font-size:20px;font-weight:700;margin-top:4px;}
+/* data cascade */
+.data-cascade-wrapper{
+  display:flex;justify-content:flex-end;
+  height:calc(var(--dc-row-height) * 6);
+  overflow:hidden;column-gap:.5rem;padding-right:.4rem;
+  margin-bottom:.4rem;
+}
+.data-column{
+  display:grid;grid-template-columns:1fr;
+  text-align:right;font-size:var(--dc-font-size);
+  line-height:1;color:#000;user-select:none;
+}
+.dcr{height:var(--dc-row-height);}
+@keyframes dg1{0%,23.99%{color:#000}24%,63.99%{color:var(--data-cascade-color)}64%,67.99%{color:var(--light-color)}68%,100%{color:var(--data-cascade-color)}}
+@keyframes dg2{0%,3.99%{color:#000}4%,45.99%{color:var(--data-cascade-color)}46%,49.99%{color:var(--light-color)}50%,100%{color:var(--data-cascade-color)}}
+.dcr.a{animation:dg1 6000ms ease infinite;}
+.dcr.b{animation:dg2 6000ms ease infinite;}
 
-  .hist-item{display:flex;align-items:center;gap:10px;padding:11px 0;
-    border-bottom:1px solid #241d15;}
-  .hist-item:last-child{border-bottom:none;}
-  .hist-date{flex:1;}
-  .hist-date .d1{font-weight:600;font-size:15px;letter-spacing:1px;text-transform:uppercase;}
-  .hist-date .d2{color:var(--dim);font-size:13px;margin-top:2px;}
-  .hist-total{font-weight:700;font-size:16px;min-width:74px;text-align:right;
-    color:var(--orange);letter-spacing:1px;}
-  .hist-actions{display:flex;flex-direction:column;gap:6px;}
-  .empty{text-align:center;color:var(--dim);padding:28px 10px;font-size:14px;
-    text-transform:uppercase;letter-spacing:1.5px;}
-  .saved-note{color:var(--blue);font-size:12px;text-align:right;min-height:16px;
-    text-transform:uppercase;letter-spacing:1px;}
-  #ghStatus{font-size:13px;min-height:18px;margin-top:8px;}
+/* top bar panel of color segments */
+.bar-panel{display:flex;height:14px;gap:0;}
+.bar-panel i{display:block;height:14px;border-right:3px solid #000;}
+.bar-panel .b1{flex:1;background:var(--bluey);}
+.bar-panel .b2{width:14px;background:var(--orange);}
+.bar-panel .b3{width:38px;background:var(--african-violet);}
+.bar-panel .b4{flex:2;background:var(--butterscotch);}
+.bar-panel .b5{width:12px;background:var(--red);}
 
-  input[type=file]{color:var(--dim);width:100%;}
+/* ===== CONTENT: stable minimum height across tabs ===== */
+main{padding:1rem .4rem .5rem .6rem;min-width:0;flex:1;
+  min-height:calc(100svh - 340px);min-height:calc(100vh - 340px);}
+section{display:none;}
+section.active{display:block;}
+h2.sec{
+  margin:0 0 .8rem;text-transform:uppercase;font-weight:normal;
+  font-size:1.3rem;text-align:right;color:var(--h-color);
+}
+label.fld{display:block;margin-bottom:.9rem;min-width:0;}
+label.fld span{display:block;font-size:.72rem;color:var(--subdued-sienna);
+  margin-bottom:.25rem;text-transform:uppercase;letter-spacing:2px;}
+input[type=time],input[type=date],input[type=number],input[type=text],
+input[type=password]{
+  width:100%;background:#000;border:none;border-bottom:2px solid var(--almond);
+  color:var(--barley);border-radius:0 0 8px 8px;
+  padding:.5rem .2rem;font-size:1.05rem;font-family:inherit;
+}
+input:focus{outline:none;border-bottom-color:var(--barley);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
 
-  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;gap:4px;
-    background:#000;border-top:1px solid var(--line);
-    padding:8px 8px calc(8px + env(safe-area-inset-bottom));}
-  nav.tabs button{flex:1;border-radius:999px;padding:9px 2px;
-    font-size:11px;font-weight:700;background:transparent;
-    border:1px solid var(--c,var(--orange));color:var(--c,var(--orange));
-    text-transform:uppercase;letter-spacing:1.5px;}
-  nav.tabs button.on{background:var(--c,var(--orange));color:#000;}
-  nav.tabs button:nth-child(1){--c:var(--orange);}
-  nav.tabs button:nth-child(2){--c:var(--lilac);}
-  nav.tabs button:nth-child(3){--c:var(--blue);}
-  nav.tabs button:nth-child(4){--c:var(--peach);}
-  nav.tabs button:nth-child(5){--c:var(--red);}
+button.big{
+  display:inline-flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;
+  min-width:112px;height:44px;padding:.3rem .9rem .3rem 1.2rem;
+  border-radius:100vmax;border:none;cursor:pointer;
+  background:var(--button-color);color:black;font-weight:bold;
+  text-transform:uppercase;text-align:right;
+}
+button.big.almond{background:var(--almond);}
+button.big.bluey{background:var(--bluey);}
+button.big.orange{background:var(--orange);}
+button.big.red{background:var(--red);}
+button.big.true-mauve{background:var(--true-mauve);}
+button.big.butterscotch{background:var(--butterscotch);}
+button.big:hover{filter:brightness(115%);}
+button.big:active{filter:brightness(85%);}
+.btn-row{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0 .8rem;}
+
+.chk{display:flex;align-items:center;gap:.5rem;font-size:.85rem;
+  color:var(--subdued-sienna);cursor:pointer;text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:.8rem;}
+.chk input{width:16px;height:16px;accent-color:var(--orange);}
+
+.result{text-align:center;padding:1rem 0 .4rem;
+  border-top:1px dashed #4d3d28;margin-top:.4rem;}
+.result .clock{font-size:3.4rem;font-weight:700;letter-spacing:3px;line-height:1;
+  color:var(--barley);}
+.result .sub{color:var(--almond-creme);font-size:.82rem;margin-top:.4rem;
+  text-transform:uppercase;letter-spacing:1.5px;}
+.pos{color:var(--bluey);} .neg{color:var(--red);}
+.saved-note{color:var(--bluey);font-size:.72rem;text-align:right;min-height:1rem;
+  text-transform:uppercase;letter-spacing:1px;}
+
+.row{display:flex;justify-content:space-between;align-items:center;
+  padding:.4rem 0;font-size:1rem;}
+.row .lab{color:var(--subdued-sienna);text-transform:uppercase;font-size:.8rem;letter-spacing:1.5px;}
+.divider{border-top:1px dashed #4d3d28;margin:.6rem 0;}
+
+.bars{display:flex;gap:6px;height:130px;align-items:flex-end;margin:.6rem 0 .2rem;}
+.barwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;height:100%;gap:4px;min-width:0;}
+.bar{width:100%;border-radius:8px 8px 4px 4px;background:var(--orange);min-height:2px;}
+.bar.today-bar{outline:2px solid var(--african-violet);outline-offset:2px;}
+.bar-label{font-size:.7rem;color:var(--subdued-sienna);letter-spacing:1px;text-transform:uppercase;}
+.bar-val{font-size:.62rem;color:var(--almond-creme);}
+.totals{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin-top:.7rem;}
+.tot{outline:1px solid #4d3d28;border-radius:10px;padding:.5rem;text-align:center;}
+.tot .k{font-size:.68rem;color:var(--subdued-sienna);text-transform:uppercase;letter-spacing:1px;}
+.tot .v{font-size:1.25rem;font-weight:700;margin-top:.2rem;color:var(--barley);}
+
+.hist-item{display:flex;align-items:center;gap:8px;padding:.6rem 0;
+  border-bottom:1px solid #241d15;}
+.hist-item:last-child{border-bottom:none;}
+.hist-date{flex:1;min-width:0;}
+.hist-date .d1{font-weight:bold;font-size:.9rem;letter-spacing:1px;
+  text-transform:uppercase;color:var(--almond-creme);}
+.hist-date .d2{color:var(--subdued-sienna);font-size:.78rem;margin-top:2px;}
+.hist-total{font-weight:700;font-size:1rem;min-width:72px;text-align:right;
+  color:var(--barley);letter-spacing:1px;}
+.hist-actions{display:flex;flex-direction:column;gap:4px;}
+.hist-actions button{min-width:40px;height:28px;padding:.1rem .5rem;font-size:.72rem;}
+.empty{text-align:center;color:var(--subdued-sienna);padding:1.5rem .5rem;
+  font-size:.85rem;text-transform:uppercase;letter-spacing:1.5px;}
+#ghStatus{font-size:.8rem;min-height:1.1rem;margin-top:.4rem;}
+input[type=file]{color:var(--subdued-sienna);width:100%;}
+
+.bottom-bar{display:flex;height:14px;margin-top:.6rem;}
+.bottom-bar i{display:block;height:14px;border-right:3px solid #000;}
+.bottom-bar .b1{flex:1;background:var(--red);}
+.bottom-bar .b2{width:26px;background:var(--butterscotch);}
+.bottom-bar .b3{width:12px;background:var(--african-violet);}
+.bottom-bar .b4{flex:2;background:var(--almond);border-radius:0 24px 0 0;}
+
+footer{
+  margin-top:1.2rem;padding:.6rem .2rem .2rem;font-size:.68rem;
+  color:var(--subdued-sienna);
+}
+footer a{color:var(--link-color);}
+.fsbtn{
+  position:fixed;top:6px;right:6px;z-index:99;
+  width:36px;height:32px;border-radius:100vmax;border:none;cursor:pointer;
+  background:var(--true-mauve);color:black;font-size:14px;font-weight:bold;
+  display:flex;align-items:center;justify-content:center;
+}
+@media (width > 700px){
+  .data-cascade-wrapper{height:calc(var(--dc-row-height) * 9);}
+}
+@media (width <= 640px){
+  :root{--lfw:96px;}
+  .side-nav button{min-height:2.8rem;border-radius:22px;
+    padding:0.5rem 0.5rem 0.4rem 0.3rem;}
+}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="lcars-top" aria-hidden="true">
-    <span class="seg seg1"></span><span class="seg seg2"></span>
-    <span class="seg seg3"></span><span class="seg seg4"></span>
-    <span class="seg seg5"></span>
+<div class="left-frame">
+  <div class="side-nav">
+    <button data-tab="entry"    class="on c-bluey"       onclick="showTab('entry')"><span><span class="num">01</span>Log</span></button>
+    <button data-tab="week"     class="c-butterscotch"    onclick="showTab('week')"><span><span class="num">02</span>Week</span></button>
+    <button data-tab="month"    class="c-orange"         onclick="showTab('month')"><span><span class="num">03</span>Month</span></button>
+    <button data-tab="history"  class="c-red"            onclick="showTab('history')"><span><span class="num">04</span>Hist</span></button>
+    <button data-tab="settings" class="c-true-mauve"     onclick="showTab('settings')"><span><span class="num">05</span>Setup</span></button>
   </div>
-  <div class="head-row">
-    <h1>Time-Tracker</h1>
-    <span class="pill" id="statusPill">—</span>
-    <button id="fsBtn" class="fsbtn" onclick="toggleFs()" title="Toggle fullscreen">⛶</button>
+  <div class="bottom-cap"></div>
+</div>
+
+<div class="right-col">
+
+  <div class="banner">Time-Tracker <small>&#149; 47 &#183; <span id="stardate">SD 3996.1</span></small></div>
+
+  <div class="data-cascade-wrapper" aria-hidden="true">
+    <div class="data-column"><div class="dcr a">406822</div><div class="dcr a">81205</div><div class="dcr b">91007</div><div class="dcr b">38357</div><div class="dcr a">110</div><div class="dcr a">2041</div><div class="dcr a">312</div><div class="dcr b">57104</div><div class="dcr b">00708</div></div>
+    <div class="data-column"><div class="dcr b">12073</div><div class="dcr b">688</div><div class="dcr a">21982</div><div class="dcr a">20254</div><div class="dcr b">55</div><div class="dcr b">38447</div><div class="dcr b">26921</div><div class="dcr a">285</div><div class="dcr a">30102</div></div>
+    <div class="data-column"><div class="dcr a">21604</div><div class="dcr a">15421</div><div class="dcr b">25</div><div class="dcr b">3808</div><div class="dcr a">582031</div><div class="dcr a">62311</div><div class="dcr a">85799</div><div class="dcr b">87</div><div class="dcr b">6895</div></div>
+    <div class="data-column"><div class="dcr b">72112</div><div class="dcr b">101088</div><div class="dcr a">604122</div><div class="dcr a">126523</div><div class="dcr b">86801</div><div class="dcr b">8447</div><div class="dcr b">210486</div><div class="dcr a">LV426</div><div class="dcr a">220655</div></div>
+    <div class="data-column"><div class="dcr a">272448</div><div class="dcr a">29620</div><div class="dcr b">339048</div><div class="dcr b">31802</div><div class="dcr a">9859</div><div class="dcr a">672304</div><div class="dcr a">581131</div><div class="dcr b">338</div><div class="dcr b">70104</div></div>
+    <div class="data-column"><div class="dcr b">16182</div><div class="dcr b">711632</div><div class="dcr a">102955</div><div class="dcr a">2061</div><div class="dcr b">5804</div><div class="dcr b">850233</div><div class="dcr b">833441</div><div class="dcr a">465</div><div class="dcr a">210047</div></div>
+    <div class="data-column"><div class="dcr a">75222</div><div class="dcr a">98824</div><div class="dcr b">63</div><div class="dcr b">858552</div><div class="dcr a">696730</div><div class="dcr a">307124</div><div class="dcr a">58414</div><div class="dcr b">209</div><div class="dcr b">808044</div></div>
+    <div class="data-column"><div class="dcr b">331025</div><div class="dcr b">62118</div><div class="dcr a">2700</div><div class="dcr a">395852</div><div class="dcr b">604206</div><div class="dcr b">26</div><div class="dcr b">309150</div><div class="dcr a">885</div><div class="dcr a">210411</div></div>
   </div>
-</header>
 
-<main>
+  <div class="bar-panel" aria-hidden="true">
+    <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i>
+  </div>
 
-  <!-- ============ ENTRY ============ -->
-  <section id="tab-entry" class="active">
-    <div class="card" style="--rail:#ff9c00">
-      <div class="nav">
-        <button onclick="shiftDay(-1)">‹ Prev</button>
-        <div id="datePickWrap">
-          <input type="date" id="datePick" onchange="pickDay(this.value)">
-        </div>
-        <button onclick="shiftDay(1)">Next ›</button>
+  <main>
+
+    <!-- ============ ENTRY ============ -->
+    <section id="tab-entry" class="active">
+      <h2 class="sec">Daily Duty Log</h2>
+      <div class="btn-row">
+        <button class="big true-mauve" onclick="gotoDay(nowKey())">Today</button>
+        <button class="big butterscotch" onclick="shiftDay(-1)">&#8249; Prev</button>
+        <button class="big butterscotch" onclick="shiftDay(1)">Next &#8250;</button>
       </div>
-      <div id="datePickSub" style="text-align:center;font-size:13px;color:var(--dim);margin-bottom:12px;letter-spacing:1px;text-transform:uppercase;"></div>
+      <div style="text-align:center;margin-bottom:.6rem;">
+        <input type="date" id="datePick" onchange="pickDay(this.value)"
+          style="display:inline-block;width:auto;text-align:center;font-weight:bold;
+          color:var(--barley);background:none;border:none;
+          border-bottom:2px dotted var(--almond);">
+      </div>
+      <div id="datePickSub" style="text-align:center;font-size:.78rem;color:var(--subdued-sienna);margin-bottom:.7rem;letter-spacing:1px;text-transform:uppercase;"></div>
       <div class="grid2">
         <label class="fld"><span>Start of work (24h)</span>
           <input type="time" id="fStart" step="60" onchange="autoSave()"></label>
@@ -193,153 +312,268 @@
       <label class="fld"><span>Note (optional)</span>
         <input type="text" id="fNote" placeholder="" oninput="autoSave(true)"></label>
       <div class="result">
-        <div class="clock mono" id="calcTotal">—</div>
+        <div class="clock" id="calcTotal">&mdash;</div>
         <div class="sub" id="calcSub">Fill in start and end time</div>
       </div>
       <div class="saved-note" id="savedNote"></div>
-    </div>
-    <div class="card" id="weekMini" style="--rail:#cc99cc"></div>
-  </section>
+      <div id="weekMiniWrap"></div>
+    </section>
 
-  <!-- ============ WEEK ============ -->
-  <section id="tab-week">
-    <div class="card" style="--rail:#cc99cc">
-      <div class="nav">
-        <button onclick="shiftWeek(-1)">‹ Prev</button>
-        <div class="range" id="weekRange"></div>
-        <button onclick="shiftWeek(1)">Next ›</button>
+    <!-- ============ WEEK ============ -->
+    <section id="tab-week">
+      <h2 class="sec" id="weekRange"></h2>
+      <div class="btn-row">
+        <button class="big butterscotch" onclick="shiftWeek(-1)">&#8249; Prev wk</button>
+        <button class="big butterscotch" onclick="shiftWeek(1)">Next wk &#8250;</button>
       </div>
       <div class="bars" id="weekBars"></div>
       <div class="totals" id="weekTotals"></div>
-    </div>
-    <div class="card" id="weekList" style="--rail:#99ccff"></div>
-  </section>
+      <div id="weekListWrap"></div>
+    </section>
 
-  <!-- ============ MONTH ============ -->
-  <section id="tab-month">
-    <div class="card" style="--rail:#99ccff">
-      <div class="nav">
-        <button onclick="shiftMonth(-1)">‹ Prev</button>
-        <div class="range" id="monthRange"></div>
-        <button onclick="shiftMonth(1)">Next ›</button>
+    <!-- ============ MONTH ============ -->
+    <section id="tab-month">
+      <h2 class="sec" id="monthRange"></h2>
+      <div class="btn-row">
+        <button class="big butterscotch" onclick="shiftMonth(-1)">&#8249; Prev mo</button>
+        <button class="big butterscotch" onclick="shiftMonth(1)">Next mo &#8250;</button>
       </div>
       <div id="monthList"></div>
       <div class="divider"></div>
       <div class="totals" id="monthTotals"></div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ HISTORY ============ -->
-  <section id="tab-history">
-    <div class="btn-row">
-      <button class="small" onclick="exportCSV()">⇩ Export CSV</button>
-      <button class="small" onclick="exportJSON()">⇩ Export JSON</button>
-    </div>
-    <div class="card" id="histList" style="--rail:#ffcc99"></div>
-  </section>
+    <!-- ============ HISTORY ============ -->
+    <section id="tab-history">
+      <h2 class="sec">Mission Archive</h2>
+      <div class="btn-row">
+        <button class="big true-mauve" onclick="exportCSV()">&#8675; CSV</button>
+        <button class="big bluey" onclick="exportJSON()">&#8675; JSON</button>
+      </div>
+      <div id="histListWrap"></div>
+    </section>
 
-  <!-- ============ SETTINGS ============ -->
-  <section id="tab-settings">
-    <div class="card" style="--rail:#ffcc99">
-      <h2>Work rules</h2>
-      <label class="fld"><span>Daily target hours — optional comparison</span>
+    <!-- ============ SETTINGS ============ -->
+    <section id="tab-settings">
+      <h2 class="sec">Configuration</h2>
+      <label class="fld"><span>Daily target hours &mdash; optional comparison</span>
         <input type="number" id="setTarget" min="0" max="24" step="0.25" onchange="saveTarget()">
       </label>
-      <p style="color:var(--dim);font-size:13px;margin:0;letter-spacing:.5px;">
+      <p style="font-size:.8rem;color:var(--subdued-sienna);margin:0 0 .8rem;">
         Leave at 0 to just track hours with no target. If you set a target (e.g. 7.5),
         a daily difference is shown against it on the Day, Week and Month tabs.
       </p>
-    </div>
-    <div class="card" style="--rail:#cc6666">
-      <h2>GitHub backup — private repo</h2>
-      <p style="color:var(--dim);font-size:13px;margin-top:0;letter-spacing:.5px;">
-        Stores your times as a JSON file in a private GitHub repo of your choice.
-        Create a fine-grained personal access token on github.com (Settings → Developer settings)
-        with access to only that one repository, permission <b>Contents: Read and write</b>.
-      </p>
-      <label class="fld"><span>Token (github_pat_…)</span>
-        <input type="password" id="ghToken" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <div class="divider"></div>
+      <label class="chk"><input type="checkbox" id="setSound" onchange="saveSound()">
+        LCARS audio feedback (beeps on taps and saves)</label>
+      <div class="divider"></div>
+
+      <h2 class="sec">GitHub Backup</h2>
       <div class="grid2">
         <label class="fld"><span>Username</span>
-          <input type="text" id="ghOwner" autocomplete="off" spellcheck="false" placeholder="your-github-username"></label>
+          <input type="text" id="ghUser" autocomplete="off" placeholder="GuyBielderman"></label>
         <label class="fld"><span>Repository</span>
-          <input type="text" id="ghRepo" autocomplete="off" spellcheck="false" placeholder="Time-Tracker-Backup"></label>
+          <input type="text" id="ghRepo" autocomplete="off" placeholder="Time-Tracker-Backup"></label>
       </div>
-      <label class="fld"><span>File path in repo</span>
-        <input type="text" id="ghPath" autocomplete="off" spellcheck="false" placeholder="time-tracker-backup.json"></label>
-      <label class="chk"><input type="checkbox" id="ghAuto" onchange="toggleGhAuto()">
+      <div class="grid2">
+        <label class="fld"><span>File path</span>
+          <input type="text" id="ghPath" autocomplete="off" placeholder="time-tracker-backup.json"></label>
+        <label class="fld"><span>Fine-grained token</span>
+          <input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_..."></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="ghAuto" onchange="saveGh()">
         Push backup automatically after every change</label>
-      <div class="btn-row" style="margin-bottom:0;">
-        <button class="small" onclick="saveGhCfg()">💾 Save settings</button>
-        <button class="small" onclick="ghPushNow()">☁ Push backup now</button>
-        <button class="small" onclick="ghPull()">⇩ Restore from GitHub</button>
+      <div class="btn-row">
+        <button class="big true-mauve" onclick="saveGh(true)">Save</button>
+        <button class="big bluey" onclick="pushBackup(true)">Push now</button>
+        <button class="big true-mauve" onclick="restoreBackup()">Restore</button>
       </div>
       <div id="ghStatus"></div>
-    </div>
-    <div class="card" style="--rail:#ff9c00">
-      <h2>Data on this device</h2>
-      <p style="color:var(--dim);font-size:13px;margin-top:0;letter-spacing:.5px;">
-        Times are stored locally in this browser (localStorage) and, if configured above,
-        mirrored to your private GitHub repo. Nothing is sent anywhere else.
-      </p>
+      <div class="divider"></div>
+
+      <h2 class="sec">Local Data Core</h2>
       <label class="fld"><span>Restore from local JSON file</span>
         <input type="file" id="importFile" accept=".json,application/json" onchange="importJSON(this)">
       </label>
-      <button class="danger" onclick="clearAll()">🗑 Delete all data</button>
-    </div>
-  </section>
+      <button class="big red" onclick="clearAll()">&#128465; Delete all data</button>
+    </section>
 
-</main>
+  </main>
 
-<nav class="tabs">
-  <button data-tab="entry" class="on" onclick="showTab('entry')">Day</button>
-  <button data-tab="week" onclick="showTab('week')">Week</button>
-  <button data-tab="month" onclick="showTab('month')">Month</button>
-  <button data-tab="history" onclick="showTab('history')">Hist</button>
-  <button data-tab="settings" onclick="showTab('settings')">Setup</button>
-</nav>
+  <div class="bottom-bar" aria-hidden="true">
+    <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
+  </div>
+
+  <footer>
+    LCARS interface elements adapted from the LCARS Inspired Website Template
+    by <a href="https://www.thelcars.com">www.TheLCARS.com</a>.
+  </footer>
+
+</div>
+
+<button id="fsBtn" class="fsbtn" onclick="toggleFs()" title="Toggle fullscreen">&#9974;</button>
 
 <script>
 "use strict";
-/* ---------------- service worker registration (offline support) ---------------- */
-if ("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js").catch(function(){});
-}
-
-/* ---------------- storage ---------------- */
+/* ---------------- storage (PRODUCTION) ---------------- */
 const KEY = "timetrack-v2";
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e){ db = null; }
 if (!db || !db.days) db = { settings:{ dailyTarget: 0 }, days:{} };
 if (!db.settings) db.settings = { dailyTarget: 0 };
-
-/* One-time migration: earlier versions shipped with a default target of 8
-   that got saved into settings. If the target was never chosen explicitly,
-   reset it to 0 (no target). Any times already entered are kept. */
-function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
-if (db.settings.targetSet !== true){
-  db.settings.dailyTarget = 0;
-  db.settings.targetSet = true;
-  save();
-}
-
-/* migrate from timer-based v1 if present (first break only) */
-(function(){
-  let old=null;
-  try{ old=JSON.parse(localStorage.getItem("timetrack-v1")); }catch(e){}
-  if(old && old.days && Object.keys(db.days).length===0){
-    Object.keys(old.days).forEach(k=>{
-      const e=old.days[k]; if(!e||!e.start) return;
-      const b=(e.breaks||[])[0]||{};
-      db.days[k]={ start:e.start, end:e.end||"", brkStart:b.s||"", brkEnd:b.e||"", note:e.note||"" };
-    });
-    save();
-  }
-})();
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); scheduleBackup(); }
+if (db.settings.sound === undefined){ db.settings.sound = true; save(); }
 function hasTarget(){ return db.settings.dailyTarget > 0; }
 function diffSpan(diff){
   return "<span class='"+(diff>=0?"pos":"neg")+"'>"+(diff>=0?"+":"−")+fmtDur(Math.abs(diff))+"</span>";
 }
+
+/* ---------------- service worker ---------------- */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+/* ---------------- LCARS audio: synthesized interface beeps ---------------- */
+let AC=null;
+function boop(seq){
+  if(db.settings.sound===false) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+  }catch(e){ return; }
+  const t0=AC.currentTime;
+  seq.forEach(s=>{
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type="sine"; o.frequency.value=s.f;
+    g.gain.setValueAtTime(0.0001,t0+s.t);
+    g.gain.exponentialRampToValueAtTime(s.v||0.08,t0+s.t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+s.t+(s.d||0.09));
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0+s.t); o.stop(t0+s.t+(s.d||0.09)+0.03);
+  });
+}
+const sndTap = ()=>boop([{f:1175,t:0,d:0.07,v:0.05}]);
+const sndOk  = ()=>boop([{f:988,t:0,d:0.07},{f:1480,t:0.08,d:0.14,v:0.07}]);
+const sndErr = ()=>boop([{f:233,t:0,d:0.20,v:0.09},{f:175,t:0.10,d:0.22}]);
+document.addEventListener("click", function(e){
+  if(e.target.closest("button")) sndTap();
+}, true);
+
+/* ---------------- GitHub backup ---------------- */
+let ghTimer=null;
+function ghCfg(){
+  return {
+    user:   localStorage.getItem(KEY+"-gh-user")  || "",
+    repo:   localStorage.getItem(KEY+"-gh-repo")  || "",
+    path:   localStorage.getItem(KEY+"-gh-path")  || "time-tracker-backup.json",
+    token:  localStorage.getItem(KEY+"-gh-token") || "",
+    auto:   localStorage.getItem(KEY+"-gh-auto") === "1"
+  };
+}
+function saveGh(showMsg){
+  const u=document.getElementById("ghUser").value.trim();
+  const r=document.getElementById("ghRepo").value.trim();
+  const p=document.getElementById("ghPath").value.trim();
+  const t=document.getElementById("ghToken").value.trim();
+  const a=document.getElementById("ghAuto").checked;
+  if(u) localStorage.setItem(KEY+"-gh-user",u);
+  if(r) localStorage.setItem(KEY+"-gh-repo",r);
+  localStorage.setItem(KEY+"-gh-path", p||"time-tracker-backup.json");
+  if(t) localStorage.setItem(KEY+"-gh-token",t);
+  localStorage.setItem(KEY+"-gh-auto", a?"1":"0");
+  if(showMsg){ ghMsg("Settings saved ✓","pos"); sndOk(); }
+  renderGhStatus("");
+}
+function ghMsg(txt, cls){
+  const el=document.getElementById("ghStatus");
+  el.innerHTML='<span class="'+(cls||"")+'">'+txt+'</span>';
+}
+function renderGhStatus(msg){
+  const c=ghCfg();
+  document.getElementById("ghUser").value=c.user;
+  document.getElementById("ghRepo").value=c.repo;
+  document.getElementById("ghPath").value=c.path;
+  document.getElementById("ghToken").value=c.token;
+  document.getElementById("ghAuto").checked=c.auto;
+  if(msg!==undefined) ghMsg(msg);
+}
+function ghReady(){
+  const c=ghCfg();
+  return c.user && c.repo && c.token;
+}
+function scheduleBackup(){
+  if(!ghReady()) return;
+  if(!ghCfg().auto) return;
+  clearTimeout(ghTimer);
+  ghTimer=setTimeout(()=>pushBackup(false), 4000);
+}
+async function pushBackup(manual){
+  if(!ghReady()){
+    if(manual){ ghMsg("Fill in username, repo and token first.","neg"); sndErr(); }
+    return;
+  }
+  const c=ghCfg();
+  if(manual) ghMsg("Pushing…");
+  try{
+    const url="https://api.github.com/repos/"+c.user+"/"+c.repo+"/contents/"+encodeURIComponent(c.path);
+    const headers={ Authorization:"Bearer "+c.token, Accept:"application/vnd.github+json" };
+
+    let sha=null;
+    const cur=await fetch(url,{headers});
+    if(cur.status===200){ const j=await cur.json(); sha=j.sha; }
+    else if(cur.status!==404){ throw new Error("GitHub: "+cur.status+" reading existing file"); }
+
+    const content=btoa(unescape(encodeURIComponent(JSON.stringify(db,null,2))));
+    const put=await fetch(url,{
+      method:"PUT",
+      headers:Object.assign(headers,{"Content-Type":"application/json"}),
+      body:JSON.stringify({
+        message:"Time-Tracker backup "+new Date().toISOString().slice(0,19).replace("T"," "),
+        content:content,
+        sha:sha||undefined
+      })
+    });
+    if(!put.ok){ throw new Error("GitHub: "+put.status+" writing backup"); }
+    if(manual){ ghMsg("Backup pushed to GitHub ✓","pos"); sndOk(); }
+  }catch(err){
+    if(manual){ ghMsg("Push failed: "+err.message,"neg"); sndErr(); }
+  }
+}
+async function restoreBackup(){
+  if(!ghReady()){ ghMsg("Fill in username, repo and token first.","neg"); sndErr(); return; }
+  const c=ghCfg();
+  ghMsg("Fetching backup…");
+  try{
+    const url="https://api.github.com/repos/"+c.user+"/"+c.repo+"/contents/"+encodeURIComponent(c.path);
+    const res=await fetch(url,{ headers:{ Authorization:"Bearer "+c.token, Accept:"application/vnd.github+json" }});
+    if(res.status===404){ throw new Error("no backup file found in repo"); }
+    if(!res.ok){ throw new Error("GitHub: "+res.status); }
+    const j=await res.json();
+    const data=JSON.parse(decodeURIComponent(escape(atob(j.content))));
+    const days=data.days||data;
+    if(typeof days!=="object") throw new Error("backup has no days object");
+    if(!confirm("Replace all local data with the GitHub backup?")){ ghMsg(""); return; }
+    db.days=days;
+    if(data.settings && typeof data.settings.dailyTarget==="number"){
+      db.settings.dailyTarget=data.settings.dailyTarget;
+    }
+    save();
+    curKey=nowKey(); loadDay(); renderAll();
+    ghMsg("Restored from GitHub ✓","pos"); sndOk();
+  }catch(err){
+    ghMsg("Restore failed: "+err.message,"neg"); sndErr();
+  }
+}
+
+/* ---------------- stardate (shown in banner) ---------------- */
+function stardateNow(){
+  const d=new Date();
+  const start=new Date(d.getFullYear(),0,1);
+  const frac=(d-start)/(new Date(d.getFullYear(),11,31)-start);
+  const sd=(d.getFullYear()-1987)*1000 + Math.round(frac*1000);
+  return "SD "+(sd/10).toFixed(1);
+}
+document.getElementById("stardate").textContent = stardateNow();
 
 /* ---------------- date/time helpers ---------------- */
 const p2 = n => String(n).padStart(2,"0");
@@ -362,18 +596,17 @@ function dayFromKey(k){ const [y,m,d]=k.split("-").map(Number);
   return new Date(y,m-1,d); }
 
 /* ---------------- day math ---------------- */
-/* worked = end - start - break; supports end past midnight (overnight) */
 function breakMin(e){
   const bs=hm2min(e.brkStart), be=hm2min(e.brkEnd);
   if(bs===null) return 0;
   let end=be; if(end===null) end=bs;
-  if(end<bs) end+=1440;            /* break crossing midnight */
+  if(end<bs) end+=1440;
   return Math.max(0,end-bs);
 }
 function workedMin(e){
   if(!e || !e.start || !e.end) return 0;
   const s=hm2min(e.start), en=hm2min(e.end);
-  let end=en; if(end<s) end+=1440;  /* shift past midnight */
+  let end=en; if(end<s) end+=1440;
   return Math.max(0, end-s-breakMin(e));
 }
 
@@ -388,18 +621,12 @@ function toggleFs(){
       .call(document).catch(function(){});
   }
 }
-function fsIcon(){
-  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  document.getElementById("fsBtn").textContent = on ? "🖪" : "⛶";
-}
-document.addEventListener("fullscreenchange", fsIcon);
-document.addEventListener("webkitfullscreenchange", fsIcon);
 
 /* ---------------- tabs ---------------- */
 function showTab(name){
   document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
   document.getElementById("tab-"+name).classList.add("active");
-  document.querySelectorAll("nav.tabs button").forEach(b=>
+  document.querySelectorAll(".side-nav button").forEach(b=>
     b.classList.toggle("on", b.dataset.tab===name));
   renderAll();
 }
@@ -438,17 +665,16 @@ function autoSave(fromNote){
     const brkStart=document.getElementById("fBrkStart").value;
     const brkEnd=document.getElementById("fBrkEnd").value;
     const note=document.getElementById("fNote").value.trim();
-    if(start){                       /* start filled -> store the day */
+    if(start){
       db.days[curKey]={ start, end:end||"", brkStart:brkStart||"",
                         brkEnd:brkEnd||"", note };
     } else if(db.days[curKey]){
-      /* start emptied -> drop the day */
       delete db.days[curKey];
     }
     save();
     document.getElementById("savedNote").textContent = start ? "Saved ✓" : "";
+    if(start) sndOk();
     if(!fromNote) renderAll(); else { renderEntry(); loadDay(); }
-    scheduleGhAuto();
   }, fromNote?600:0);
 }
 function renderEntry(){
@@ -471,16 +697,10 @@ function renderEntry(){
     }
     sub.innerHTML=t+(hm2min(e)<hm2min(s)?" · (overnight shift)":"");
   }
-  /* header pill: hours of the viewed day */
-  const pill=document.getElementById("statusPill");
-  const full=db.days[curKey];
-  pill.className="pill"+(full&&workedMin(full)>0?" has":"");
-  pill.textContent = full && workedMin(full)>0 ? fmtDur(workedMin(full)) : "—";
   renderWeekMini();
 }
 
 function renderWeekMini(){
-  const el=document.getElementById("weekMini");
   const mon=monday(dayFromKey(curKey));
   let tot=0, days=0;
   for(let i=0;i<7;i++){
@@ -488,13 +708,16 @@ function renderWeekMini(){
     const e=db.days[k];
     if(e && e.start){ tot+=workedMin(e); days++; }
   }
-  el.innerHTML="<h2>Week of "+p2(mon.getDate())+" "+MO[mon.getMonth()].slice(0,3)+"</h2>"+
+  document.getElementById("weekMiniWrap").innerHTML =
+    "<div class='divider'></div>"+
+    "<h2 class='sec'>Weekly Status</h2>"+
     row("Days entered", days)+
     row("Total", fmtDur(tot))+
     row("Average per day", days?fmtDur(tot/days):"—")+
-    '<div style="margin-top:10px"><button class="small" onclick="showTab(\'week\')">Open week view →</button></div>';
+    "<div class='btn-row' style='margin-top:.5rem'>"+
+    "<button class='big true-mauve' onclick=\"showTab('week')\">Open week →</button></div>";
 }
-function row(l,v){ return '<div class="row"><span class="lab">'+l+'</span><span class="mono">'+v+'</span></div>'; }
+function row(l,v){ return '<div class="row"><span class="lab">'+l+'</span><span>'+v+'</span></div>'; }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 /* ---------------- week tab ---------------- */
@@ -505,7 +728,7 @@ function renderWeek(){
   const mon=new Date(base.getFullYear(),base.getMonth(),base.getDate()+weekOff*7);
   const sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
   document.getElementById("weekRange").textContent =
-    p2(mon.getDate())+" "+MO[mon.getMonth()].slice(0,3)+" – "+p2(sun.getDate())+" "+MO[sun.getMonth()].slice(0,3);
+    "Week · "+p2(mon.getDate())+" "+MO[mon.getMonth()].slice(0,3)+" – "+p2(sun.getDate())+" "+MO[sun.getMonth()].slice(0,3);
 
   let tot=0, days=0, list="", maxVal=60;
   const vals=[];
@@ -519,7 +742,7 @@ function renderWeek(){
   }
   let bars="";
   vals.forEach((v,i)=>{
-    const h=Math.round((v.w/maxVal)*130);
+    const h=Math.round((v.w/maxVal)*110);
     const cls=(v.k===curKey?" today-bar":"");
     bars+='<div class="barwrap"><span class="bar-val">'+(v.w?fmtDur(v.w).replace(" ",""):"")+'</span>'+
       '<div class="bar'+cls+'" style="height:'+h+'px"></div>'+
@@ -535,11 +758,11 @@ function renderWeek(){
   }
   document.getElementById("weekTotals").innerHTML=totalsHtml;
 
-  list="<h2>Days</h2>";
+  list="<div class='divider'></div><h2 class='sec'>Days</h2>";
   const any=vals.some(v=>v.e&&v.e.start);
   if(!any) list+='<div class="empty">No entries this week.</div>';
   [...vals].reverse().forEach(v=>{ if(v.e&&v.e.start) list+=histRow(v.k, v.e, v.w); });
-  document.getElementById("weekList").innerHTML=list;
+  document.getElementById("weekListWrap").innerHTML=list;
 }
 function tot3(k,v,cls){
   return '<div class="tot"><div class="k">'+k+'</div><div class="v '+cls+'">'+v+'</div></div>';
@@ -555,7 +778,7 @@ function renderMonth(){
   document.getElementById("monthRange").textContent = MO[m]+" "+y;
 
   const dim=new Date(y,m+1,0).getDate();
-  let list="<h2>Days</h2>", tot=0, days=0;
+  let list="<div class='divider'></div>", tot=0, days=0;
   for(let d=1; d<=dim; d++){
     const k=y+"-"+p2(m+1)+"-"+p2(d);
     const e=db.days[k];
@@ -580,7 +803,7 @@ function histRow(k, e, w){
   let extra="";
   if(hasTarget()){
     const diff=w-db.settings.dailyTarget*60;
-    extra='<br><span style="font-size:11px;" class="'+(diff>=0?"pos":"neg")+'">'+
+    extra='<br><span style="font-size:.68rem;" class="'+(diff>=0?"pos":"neg")+'">'+
       (diff>=0?"+":"−")+fmtDur(Math.abs(diff))+'</span>';
   }
   return '<div class="hist-item">'+
@@ -588,149 +811,37 @@ function histRow(k, e, w){
     '<div class="d2">'+e.start+' – '+(e.end||"—")+(overnight?" (+1d)":"")+
       (brk>0?' · break '+fmtDur(brk):"")+(e.note?' · '+esc(e.note):"")+'</div></div>'+
     '<div class="hist-total">'+fmtDur(w)+extra+'</div>'+
-    '<div class="hist-actions"><button class="small" onclick="gotoDay(\''+k+'\')">✎</button>'+
-    '<button class="small danger" onclick="delDay(\''+k+'\')">✕</button></div></div>';
+    '<div class="hist-actions"><button class="big bluey" onclick="gotoDay(\''+k+'\')">✎</button>'+
+    '<button class="big red" onclick="delDay(\''+k+'\')">✕</button></div></div>';
 }
 function gotoDay(k){ curKey=k; loadDay(); showTab("entry"); }
 function delDay(k){
   if(!confirm("Delete entry for "+niceDate(k)+"?")) return;
   delete db.days[k]; save(); if(curKey===k) loadDay(); renderAll();
-  scheduleGhAuto();
 }
 
 /* ---------------- history tab ---------------- */
 function renderHistory(){
   const keys=Object.keys(db.days).filter(k=>db.days[k]&&db.days[k].start).sort().reverse();
-  let html="<h2>All days ("+keys.length+")</h2>";
-  if(!keys.length) html+='<div class="empty">Nothing yet — enter times on the Day tab.</div>';
+  let html="<h2 class='sec' style='text-align:left'>All days ("+keys.length+")</h2>";
+  if(!keys.length) html+='<div class="empty">Nothing yet — enter times on the Log tab.</div>';
   keys.forEach(k=>{ const e=db.days[k]; html+=histRow(k,e,workedMin(e)); });
-  document.getElementById("histList").innerHTML=html;
+  document.getElementById("histListWrap").innerHTML=html;
 }
 
-/* ---------------- settings / data ---------------- */
+/* ---------------- settings ---------------- */
 function renderSettings(){
   document.getElementById("setTarget").value=db.settings.dailyTarget;
-  const c=db.settings.github||{};
-  document.getElementById("ghToken").value=c.token||"";
-  document.getElementById("ghOwner").value=c.owner||"";
-  document.getElementById("ghRepo").value=c.repo||"";
-  document.getElementById("ghPath").value=c.path||"time-tracker-backup.json";
-  document.getElementById("ghAuto").checked=!!c.auto;
+  document.getElementById("setSound").checked=db.settings.sound!==false;
+  renderGhStatus("");
 }
 function saveTarget(){
   const v=parseFloat(document.getElementById("setTarget").value);
   if(!isNaN(v)&&v>=0&&v<=24) db.settings.dailyTarget=v;
-  db.settings.targetSet=true;    /* explicit choice: never auto-reset again */
   save(); renderAll();
 }
-
-/* ---------------- GitHub backup ---------------- */
-function ghCfg(){ return db.settings.github||{}; }
-function ghConfigured(){
-  const c=ghCfg();
-  return !!(c.token && c.owner && c.repo);
-}
-function ghContentUrl(){
-  const c=ghCfg();
-  return "https://api.github.com/repos/"+c.owner+"/"+c.repo+
-         "/contents/"+encodeURIComponent(c.path||"time-tracker-backup.json");
-}
-function ghHeaders(){
-  return { "Authorization":"Bearer "+ghCfg().token,
-           "Accept":"application/vnd.github+json",
-           "X-GitHub-Api-Version":"2022-11-28" };
-}
-function ghStatus(msg, ok){
-  const el=document.getElementById("ghStatus");
-  el.innerHTML = msg ? '<span class="'+(ok?"pos":"neg")+'">'+esc(msg)+'</span>' : "";
-}
-function b64(str){
-  const bytes=new TextEncoder().encode(str);
-  let bin="";
-  bytes.forEach(b=>bin+=String.fromCharCode(b));
-  return btoa(bin);
-}
-function unb64(b64str){
-  const bin=atob(b64str.replace(/\s/g,""));
-  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-async function ghSha(){
-  /* current file blob sha; null if file does not exist yet */
-  const r=await fetch(ghContentUrl(), { headers:ghHeaders() });
-  if(r.status===200){ const j=await r.json(); return j.sha; }
-  if(r.status===404) return null;
-  if(r.status===401) throw new Error("Token invalid or expired (401)");
-  if(r.status===403) throw new Error("No access (403) — check token permissions for this repo");
-  throw new Error("GitHub GET failed ("+r.status+")");
-}
-async function ghPushNow(){
-  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
-  ghStatus("Uploading…", true);
-  try{
-    const payload = { days: db.days, exportedAt: new Date().toISOString() };
-    const sha = await ghSha();
-    const r = await fetch(ghContentUrl(), {
-      method:"PUT", headers:ghHeaders(),
-      body: JSON.stringify({
-        message: "Time-Tracker backup "+payload.exportedAt,
-        content: b64(JSON.stringify(payload, null, 2)),
-        sha: sha || undefined
-      })
-    });
-    if(!r.ok){
-      if(r.status===401) throw new Error("Token invalid or expired (401)");
-      if(r.status===403) throw new Error("No write access (403) — give the token Contents: Read and write");
-      if(r.status===409||r.status===422) throw new Error("Conflict ("+r.status+") — try again");
-      throw new Error("GitHub PUT failed ("+r.status+")");
-    }
-    ghStatus("Backup pushed to GitHub ✓", true);
-  }catch(err){
-    ghStatus(err.message, false);
-  }
-}
-async function ghPull(){
-  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
-  if(!confirm("Load the backup from GitHub? This REPLACES all times on this device.")) return;
-  ghStatus("Downloading…", true);
-  try{
-    const r = await fetch(ghContentUrl(), { headers:ghHeaders() });
-    if(r.status===404) throw new Error("No backup file found in the repo yet");
-    if(!r.ok) throw new Error("GitHub GET failed ("+r.status+")");
-    const j = await r.json();
-    const data = JSON.parse(unb64(j.content));
-    if(!data.days || typeof data.days!=="object") throw new Error("Unexpected file contents");
-    db.days = data.days;
-    save();
-    curKey=nowKey(); loadDay(); renderAll();
-    ghStatus("Restored from GitHub ✓", true);
-  }catch(err){
-    ghStatus(err.message, false);
-  }
-}
-let ghAutoTimer=null;
-function scheduleGhAuto(){
-  const c=ghCfg();
-  if(!c.auto || !ghConfigured()) return;
-  clearTimeout(ghAutoTimer);
-  ghAutoTimer=setTimeout(()=>{
-    ghPushNow();   /* status line shows in Setup tab */
-  }, 8000);
-}
-function saveGhCfg(){
-  db.settings.github={
-    token:  document.getElementById("ghToken").value.trim(),
-    owner:  document.getElementById("ghOwner").value.trim(),
-    repo:   document.getElementById("ghRepo").value.trim(),
-    path:   document.getElementById("ghPath").value.trim() || "time-tracker-backup.json",
-    auto:   document.getElementById("ghAuto").checked
-  };
-  save();
-  ghStatus("Settings saved ✓", true);
-}
-function toggleGhAuto(){ /* reflect the checkbox immediately */
-  if(!db.settings.github) db.settings.github={};
-  db.settings.github.auto = document.getElementById("ghAuto").checked;
+function saveSound(){
+  db.settings.sound = document.getElementById("setSound").checked;
   save();
 }
 
@@ -765,8 +876,8 @@ function importJSON(inp){
       if(typeof days!=="object") throw new Error("no days found");
       if(!confirm("Replace all current data with the backup?")) return;
       db.days = days;
-      save(); curKey=nowKey(); loadDay(); renderAll(); alert("Backup restored.");
-      scheduleGhAuto();
+      save();
+      curKey=nowKey(); loadDay(); renderAll(); alert("Backup restored.");
     }catch(err){ alert("Invalid backup file: "+err.message); }
     inp.value="";
   };
@@ -777,7 +888,6 @@ function clearAll(){
   if(!confirm("Really sure? Consider exporting a JSON backup first.")) return;
   db={settings:db.settings, days:{}};
   save(); curKey=nowKey(); loadDay(); renderAll();
-  scheduleGhAuto();
 }
 
 /* ---------------- render / events ---------------- */
