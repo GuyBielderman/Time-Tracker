@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Time-Tracker — LCARS</title>
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23000'/%3E%3Ccircle cx='50' cy='54' r='30' fill='none' stroke='%23ff9c00' stroke-width='6'/%3E%3Cpath d='M50 54 L50 34 M50 54 L64 62' stroke='%23ffcc99' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#000000; --line:#33291c;
@@ -296,13 +301,41 @@
 
 <script>
 "use strict";
-/* ---------------- storage (isolated for preview) ---------------- */
-const KEY = "timetrack-preview";
+/* ---------------- service worker registration (offline support) ---------------- */
+if ("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+
+/* ---------------- storage ---------------- */
+const KEY = "timetrack-v2";
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e){ db = null; }
 if (!db || !db.days) db = { settings:{ dailyTarget: 0 }, days:{} };
 if (!db.settings) db.settings = { dailyTarget: 0 };
+
+/* One-time migration: earlier versions shipped with a default target of 8
+   that got saved into settings. If the target was never chosen explicitly,
+   reset it to 0 (no target). Any times already entered are kept. */
 function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+if (db.settings.targetSet !== true){
+  db.settings.dailyTarget = 0;
+  db.settings.targetSet = true;
+  save();
+}
+
+/* migrate from timer-based v1 if present (first break only) */
+(function(){
+  let old=null;
+  try{ old=JSON.parse(localStorage.getItem("timetrack-v1")); }catch(e){}
+  if(old && old.days && Object.keys(db.days).length===0){
+    Object.keys(old.days).forEach(k=>{
+      const e=old.days[k]; if(!e||!e.start) return;
+      const b=(e.breaks||[])[0]||{};
+      db.days[k]={ start:e.start, end:e.end||"", brkStart:b.s||"", brkEnd:b.e||"", note:e.note||"" };
+    });
+    save();
+  }
+})();
 function hasTarget(){ return db.settings.dailyTarget > 0; }
 function diffSpan(diff){
   return "<span class='"+(diff>=0?"pos":"neg")+"'>"+(diff>=0?"+":"−")+fmtDur(Math.abs(diff))+"</span>";
@@ -329,17 +362,18 @@ function dayFromKey(k){ const [y,m,d]=k.split("-").map(Number);
   return new Date(y,m-1,d); }
 
 /* ---------------- day math ---------------- */
+/* worked = end - start - break; supports end past midnight (overnight) */
 function breakMin(e){
   const bs=hm2min(e.brkStart), be=hm2min(e.brkEnd);
   if(bs===null) return 0;
   let end=be; if(end===null) end=bs;
-  if(end<bs) end+=1440;
+  if(end<bs) end+=1440;            /* break crossing midnight */
   return Math.max(0,end-bs);
 }
 function workedMin(e){
   if(!e || !e.start || !e.end) return 0;
   const s=hm2min(e.start), en=hm2min(e.end);
-  let end=en; if(end<s) end+=1440;
+  let end=en; if(end<s) end+=1440;  /* shift past midnight */
   return Math.max(0, end-s-breakMin(e));
 }
 
@@ -354,6 +388,12 @@ function toggleFs(){
       .call(document).catch(function(){});
   }
 }
+function fsIcon(){
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.getElementById("fsBtn").textContent = on ? "🖪" : "⛶";
+}
+document.addEventListener("fullscreenchange", fsIcon);
+document.addEventListener("webkitfullscreenchange", fsIcon);
 
 /* ---------------- tabs ---------------- */
 function showTab(name){
@@ -398,15 +438,17 @@ function autoSave(fromNote){
     const brkStart=document.getElementById("fBrkStart").value;
     const brkEnd=document.getElementById("fBrkEnd").value;
     const note=document.getElementById("fNote").value.trim();
-    if(start){
+    if(start){                       /* start filled -> store the day */
       db.days[curKey]={ start, end:end||"", brkStart:brkStart||"",
                         brkEnd:brkEnd||"", note };
     } else if(db.days[curKey]){
+      /* start emptied -> drop the day */
       delete db.days[curKey];
     }
     save();
     document.getElementById("savedNote").textContent = start ? "Saved ✓" : "";
     if(!fromNote) renderAll(); else { renderEntry(); loadDay(); }
+    scheduleGhAuto();
   }, fromNote?600:0);
 }
 function renderEntry(){
@@ -429,6 +471,7 @@ function renderEntry(){
     }
     sub.innerHTML=t+(hm2min(e)<hm2min(s)?" · (overnight shift)":"");
   }
+  /* header pill: hours of the viewed day */
   const pill=document.getElementById("statusPill");
   const full=db.days[curKey];
   pill.className="pill"+(full&&workedMin(full)>0?" has":"");
@@ -552,6 +595,7 @@ function gotoDay(k){ curKey=k; loadDay(); showTab("entry"); }
 function delDay(k){
   if(!confirm("Delete entry for "+niceDate(k)+"?")) return;
   delete db.days[k]; save(); if(curKey===k) loadDay(); renderAll();
+  scheduleGhAuto();
 }
 
 /* ---------------- history tab ---------------- */
@@ -563,14 +607,138 @@ function renderHistory(){
   document.getElementById("histList").innerHTML=html;
 }
 
-/* ---------------- settings (preview: local only) ---------------- */
+/* ---------------- settings / data ---------------- */
 function renderSettings(){
   document.getElementById("setTarget").value=db.settings.dailyTarget;
+  const c=db.settings.github||{};
+  document.getElementById("ghToken").value=c.token||"";
+  document.getElementById("ghOwner").value=c.owner||"";
+  document.getElementById("ghRepo").value=c.repo||"";
+  document.getElementById("ghPath").value=c.path||"time-tracker-backup.json";
+  document.getElementById("ghAuto").checked=!!c.auto;
 }
 function saveTarget(){
   const v=parseFloat(document.getElementById("setTarget").value);
   if(!isNaN(v)&&v>=0&&v<=24) db.settings.dailyTarget=v;
+  db.settings.targetSet=true;    /* explicit choice: never auto-reset again */
   save(); renderAll();
+}
+
+/* ---------------- GitHub backup ---------------- */
+function ghCfg(){ return db.settings.github||{}; }
+function ghConfigured(){
+  const c=ghCfg();
+  return !!(c.token && c.owner && c.repo);
+}
+function ghContentUrl(){
+  const c=ghCfg();
+  return "https://api.github.com/repos/"+c.owner+"/"+c.repo+
+         "/contents/"+encodeURIComponent(c.path||"time-tracker-backup.json");
+}
+function ghHeaders(){
+  return { "Authorization":"Bearer "+ghCfg().token,
+           "Accept":"application/vnd.github+json",
+           "X-GitHub-Api-Version":"2022-11-28" };
+}
+function ghStatus(msg, ok){
+  const el=document.getElementById("ghStatus");
+  el.innerHTML = msg ? '<span class="'+(ok?"pos":"neg")+'">'+esc(msg)+'</span>' : "";
+}
+function b64(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin="";
+  bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin);
+}
+function unb64(b64str){
+  const bin=atob(b64str.replace(/\s/g,""));
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+async function ghSha(){
+  /* current file blob sha; null if file does not exist yet */
+  const r=await fetch(ghContentUrl(), { headers:ghHeaders() });
+  if(r.status===200){ const j=await r.json(); return j.sha; }
+  if(r.status===404) return null;
+  if(r.status===401) throw new Error("Token invalid or expired (401)");
+  if(r.status===403) throw new Error("No access (403) — check token permissions for this repo");
+  throw new Error("GitHub GET failed ("+r.status+")");
+}
+async function ghPushNow(){
+  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
+  ghStatus("Uploading…", true);
+  try{
+    const payload = { days: db.days, exportedAt: new Date().toISOString() };
+    const sha = await ghSha();
+    const r = await fetch(ghContentUrl(), {
+      method:"PUT", headers:ghHeaders(),
+      body: JSON.stringify({
+        message: "Time-Tracker backup "+payload.exportedAt,
+        content: b64(JSON.stringify(payload, null, 2)),
+        sha: sha || undefined
+      })
+    });
+    if(!r.ok){
+      if(r.status===401) throw new Error("Token invalid or expired (401)");
+      if(r.status===403) throw new Error("No write access (403) — give the token Contents: Read and write");
+      if(r.status===409||r.status===422) throw new Error("Conflict ("+r.status+") — try again");
+      throw new Error("GitHub PUT failed ("+r.status+")");
+    }
+    ghStatus("Backup pushed to GitHub ✓", true);
+  }catch(err){
+    ghStatus(err.message, false);
+  }
+}
+async function ghPull(){
+  if(!ghConfigured()){ ghStatus("Fill in token, username and repo first.", false); return; }
+  if(!confirm("Load the backup from GitHub? This REPLACES all times on this device.")) return;
+  ghStatus("Downloading…", true);
+  try{
+    const r = await fetch(ghContentUrl(), { headers:ghHeaders() });
+    if(r.status===404) throw new Error("No backup file found in the repo yet");
+    if(!r.ok) throw new Error("GitHub GET failed ("+r.status+")");
+    const j = await r.json();
+    const data = JSON.parse(unb64(j.content));
+    if(!data.days || typeof data.days!=="object") throw new Error("Unexpected file contents");
+    db.days = data.days;
+    save();
+    curKey=nowKey(); loadDay(); renderAll();
+    ghStatus("Restored from GitHub ✓", true);
+  }catch(err){
+    ghStatus(err.message, false);
+  }
+}
+let ghAutoTimer=null;
+function scheduleGhAuto(){
+  const c=ghCfg();
+  if(!c.auto || !ghConfigured()) return;
+  clearTimeout(ghAutoTimer);
+  ghAutoTimer=setTimeout(()=>{
+    ghPushNow();   /* status line shows in Setup tab */
+  }, 8000);
+}
+function saveGhCfg(){
+  db.settings.github={
+    token:  document.getElementById("ghToken").value.trim(),
+    owner:  document.getElementById("ghOwner").value.trim(),
+    repo:   document.getElementById("ghRepo").value.trim(),
+    path:   document.getElementById("ghPath").value.trim() || "time-tracker-backup.json",
+    auto:   document.getElementById("ghAuto").checked
+  };
+  save();
+  ghStatus("Settings saved ✓", true);
+}
+function toggleGhAuto(){ /* reflect the checkbox immediately */
+  if(!db.settings.github) db.settings.github={};
+  db.settings.github.auto = document.getElementById("ghAuto").checked;
+  save();
+}
+
+/* ---------------- local file import/export ---------------- */
+function dl(name, text, mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
 }
 function exportCSV(){
   const keys=Object.keys(db.days).filter(k=>db.days[k]&&db.days[k].start).sort();
@@ -598,17 +766,21 @@ function importJSON(inp){
       if(!confirm("Replace all current data with the backup?")) return;
       db.days = days;
       save(); curKey=nowKey(); loadDay(); renderAll(); alert("Backup restored.");
+      scheduleGhAuto();
     }catch(err){ alert("Invalid backup file: "+err.message); }
     inp.value="";
   };
   r.readAsText(f);
 }
-function dl(name, text, mime){
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
-  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+function clearAll(){
+  if(!confirm("Delete ALL tracked days? This cannot be undone.")) return;
+  if(!confirm("Really sure? Consider exporting a JSON backup first.")) return;
+  db={settings:db.settings, days:{}};
+  save(); curKey=nowKey(); loadDay(); renderAll();
+  scheduleGhAuto();
 }
 
+/* ---------------- render / events ---------------- */
 function renderAll(){
   renderEntry(); renderWeek(); renderMonth(); renderHistory(); renderSettings();
 }
