@@ -1,4 +1,4 @@
-const CACHE = "timetrack-v2";   // bumped: old caches get deleted on activation
+const CACHE = "timetrack-v3";   // bumped: old caches get deleted on activation
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", e => {
