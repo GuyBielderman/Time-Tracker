@@ -241,10 +241,38 @@ footer a{color:var(--link-color);}
 @media (width > 700px){
   .data-cascade-wrapper{height:calc(var(--dc-row-height) * 9);}
 }
+
+/* ===== PHONE (Pixel Fold cover display and similar widths) ===== */
 @media (width <= 640px){
-  :root{--lfw:96px;}
-  .side-nav button{min-height:2.8rem;border-radius:22px;
-    padding:0.5rem 0.5rem 0.4rem 0.3rem;}
+  :root{--lfw:84px; font-size:0.95rem;}
+  /* compact fixed-height pills — no stretching to fill the screen */
+  .side-nav{gap:0.35rem;}
+  .side-nav button{
+    flex:0 0 auto;
+    height:44px;
+    min-height:0;
+    border-radius:20px;
+    padding:0.25rem 0.45rem 0.2rem 0.25rem;
+    font-size:0.8rem;
+  }
+  .side-nav button .num{font-size:0.72rem;margin-right:0.2rem;}
+  .bottom-cap{height:22px;border-radius:44px 0 0 0;}
+  .banner{font-size:1.35rem;padding-bottom:.3rem;}
+  .result .clock{font-size:2.6rem;}
+  button.big{min-width:88px;height:38px;font-size:0.82rem;}
+  .data-cascade-wrapper{height:calc(var(--dc-row-height) * 4);}
+}
+/* very narrow: cover display — hide cascade, tighter column */
+@media (width <= 420px){
+  :root{--lfw:70px; font-size:0.9rem;}
+  .data-cascade-wrapper{display:none;}
+  .side-nav button{height:40px;font-size:0.72rem;border-radius:18px;}
+  .side-nav button .num{font-size:0.65rem;}
+  .banner{font-size:1.15rem;}
+  .main{}
+  main{padding:0.7rem .3rem .5rem .4rem;}
+  .result .clock{font-size:2.2rem;letter-spacing:2px;}
+  .grid2{gap:0.6rem;}
 }
 </style>
 </head>
